@@ -368,7 +368,48 @@ function run() {
     check('长跑后收入来源无 NaN', Object.values(st.src || {}).every(v => isFinite(v)), JSON.stringify(st.src));
   } catch (e) { consoleErrors.push('longrun: ' + (e && e.stack || e)); }
 
-  // —— 19. 无控制台报错 ——
+  // —— 19. v1.10.0：限价委托 / 股池限制 / 区间位置 / 240 点历史 ——
+  try {
+    G('state.challenge = null; state.challengeMult = 1; state.money = 1e9; state.market = null;');
+    const a = G('MARKET_ASSETS[0]');
+    // 买入限价：设一个远高于现价的价，不应立即成交；再推进行情直到触价
+    G('state.market = null; state.market = ensureMarket(state.market);');
+    const before = G('(state.market.holds[' + JSON.stringify(a.id) + '] || 0)');
+    G('setLimitOrder(' + JSON.stringify(a) + ', 1e9, 0, 2);');
+    const queued = G('((state.market.orders[' + JSON.stringify(a.id) + '] || {}).buy || 0)');
+    check('限价买单已挂入委托表', queued === 1e9 && before === 0, 'queued=' + queued);
+    // 撤单
+    G('setLimitOrder(' + JSON.stringify(a) + ', 0, 0, 1);');
+    check('限价委托可撤销', G('((state.market.orders[' + JSON.stringify(a.id) + '] || {}).buy || 0)') === 0);
+
+    check('行情历史窗口为 240 点', G('MKT_HIST_MAX') === 240, 'MKT_HIST_MAX=' + G('MKT_HIST_MAX'));
+    check('挑战共 7 个（含蓝筹精选）', G('CHALLENGES.length') === 7, 'len=' + G('CHALLENGES.length'));
+    check('蓝筹精选限制为限选股池',
+      G('JSON.stringify(CH_BY_ID.c7.limits)') === JSON.stringify(['stockPool']));
+    // 股池限制：进入 c7 后，池外股票不允许买入
+    G('state.challenge = null; state._chBackup = null; enterChallenge("c7");');
+    check('蓝筹精选中池外股票被禁止买入', G('chStockAllowed(MARKET_ASSETS[1])') === false);
+    check('蓝筹精选中池内股票可买入', G('chStockAllowed(MARKET_ASSETS[0])') === true);
+    G('exitChallenge(false);');
+    check('退出挑战后股池限制解除', G('chStockAllowed(MARKET_ASSETS[1])') === true);
+  } catch (e) { consoleErrors.push('v110Features: ' + (e && e.stack || e)); }
+
+  // —— 20. v1.10.0：限价委托在触价时自动成交并撤单 ——
+  try {
+    G('state.challenge = null; state.money = 1e9; state.market = null; ensureMarket(state.market);');
+    const a = G('MARKET_ASSETS[0]');
+    // 设买入限价为当前价（必然满足 price <= limit），推进一次 tick 触发
+    G('setLimitOrder(' + JSON.stringify(a) + ', marketPrice(' + JSON.stringify(a) + ') * 10, 0, 1);');
+    const heldBefore = G('(state.market.holds[' + JSON.stringify(a.id) + '] || 0)');
+    G('marketPriceTick();');
+    const heldAfter = G('(state.market.holds[' + JSON.stringify(a.id) + '] || 0)');
+    const orderCleared = G('((state.market.orders[' + JSON.stringify(a.id) + '] || {}).buy || 0)') === 0;
+    check('限价买单触价后自动成交', heldAfter > heldBefore, heldBefore + ' -> ' + heldAfter);
+    check('限价委托成交后自动撤单', orderCleared);
+    check('限价成交计入自动成交计数', G('state.limitQuest || 0') >= 1);
+  } catch (e) { consoleErrors.push('limitFill: ' + (e && e.stack || e)); }
+
+  // —— 21. 无控制台报错 ——
   check('全程无 console.error / 未捕获异常', consoleErrors.length === 0,
     consoleErrors.slice(0, 6).join(' || '));
 

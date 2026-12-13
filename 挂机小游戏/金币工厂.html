@@ -720,6 +720,21 @@
   html[data-theme="dark"] .sub-card .spark { background: #1b1f2a; }
   .sub-card .mbtns { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
   .sub-card .mbtns .sb { flex: 1 1 auto; min-width: 56px; }
+  /* 限价委托：折叠区 + 数字输入，窄屏下靠 flex-wrap 换行，绝不横向溢出 */
+  .mkt-ord { margin-top: 6px; border-top: 1px dashed var(--border); padding-top: 6px; }
+  .mkt-ord > summary { cursor: pointer; font-size: 11px; font-weight: 700; color: var(--muted); list-style: none; user-select: none; }
+  .mkt-ord > summary::-webkit-details-marker { display: none; }
+  .mkt-ord > summary::before { content: '\25B8 '; }
+  .mkt-ord[open] > summary::before { content: '\25BE '; }
+  .mkt-ord > summary:hover { color: var(--text); }
+  .mo-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+  .mo-row label { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 3px; flex: 0 1 auto; min-width: 0; }
+  .mo-in { flex: 1 1 56px; width: 100%; min-width: 0; max-width: 96px; box-sizing: border-box;
+           border: 1px solid var(--border); border-radius: 7px; padding: 5px 6px; font-size: 12px;
+           font-family: inherit; background: var(--panel); color: var(--text); }
+  .mo-in:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+  html[data-theme="dark"] .mo-in { background: #232838; }
+  .mo-row .sb { flex: 0 0 auto; padding: 5px 10px; font-size: 11px; border-radius: 7px; }
   .market-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0 4px; }
   .market-tools .tool-btn-blue { background: var(--blue); }
   .sort-bar { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--border); border-radius: 999px; padding: 3px 6px; }
@@ -773,7 +788,7 @@
 </style>
 </head>
 <body>
-  <h1>💰 金币工厂<span class="ver">v1.9.0</span></h1>
+  <h1>💰 金币工厂<span class="ver">v1.10.0</span></h1>
   <div class="subtitle">点击赚钱 → 雇人打工 → 躺着数钱 · 产业扩张 · 天赋成长 · 每日任务 · 离线也能赚 · 股票投资</div>
 
   <div class="layout">
@@ -825,7 +840,7 @@
         <div id="prestigeInfo"></div>
         <button class="buy-btn" id="prestigeBtn" style="width:100%;margin-top:14px;padding:12px;font-size:15px;">重生</button>
         <div class="own" style="margin-top:12px;line-height:1.7;color:var(--muted);">
-          ♻️ 重生会清空金币与所有雇员/升级，但把<b>累计财富</b>转化为永久「声望」，每点声望让<b>所有收益 +8%</b>。<br>
+          ♻️ 重生会清空金币与所有雇员/升级，但把<b>累计财富</b>转化为永久「声望」，每点声望让<b>所有收益 <span id="prestigePerPoint">+10%</span></b>。<br>
           累计 ≥ 100 万才能重生；成就与离线记录保留。
         </div>
       </div>
@@ -943,8 +958,8 @@ const UPGRADES = [
   { id: 'mult2',   name: '产业集团',   desc: '全局收益 +30%/级',      baseCost: 400000,   growth: 2.0,  type: 'mult',   val: 0.30 },
   { id: 'mult3',   name: '资本帝国',   desc: '全局收益 +80%/级',      baseCost: 1.2e7,    growth: 2.1,  type: 'mult',   val: 0.80 },
   { id: 'mult4',   name: '全球垄断',   desc: '全局收益 +200%/级',     baseCost: 4e9,      growth: 2.2,  type: 'mult',   val: 2.00 },
-  { id: 'crit1',   name: '幸运手套',   desc: '暴击率 +10% · 暴击 ×4', baseCost: 1500,     growth: 1.45, type: 'crit',   chance: 10, mult: 4 },
-  { id: 'crit2',   name: '财神附体',   desc: '暴击率 +15% · 暴击 ×8', baseCost: 30000,    growth: 1.5,  type: 'crit',   chance: 15, mult: 8 },
+  { id: 'crit1',   name: '幸运手套',   desc: '暴击率 +10% · 暴击倍率 +4', baseCost: 1500,     growth: 1.45, type: 'crit',   chance: 10, mult: 4 },
+  { id: 'crit2',   name: '财神附体',   desc: '暴击率 +15% · 暴击倍率 +8', baseCost: 30000,    growth: 1.5,  type: 'crit',   chance: 15, mult: 8 },
   { id: 'off1',    name: '智能排班',   desc: '离线收益 +30%',        baseCost: 20000,    growth: 1.4,  type: 'offline', val: 0.3 },
   { id: 'off2',    name: '无人值守',   desc: '离线收益 +80% · 上限 +4 小时', baseCost: 200000, growth: 1.45, type: 'offline', val: 0.8, cap: 14400 },
 ];
@@ -995,6 +1010,8 @@ const QUESTS = [
   { id: 'q_profit', name: '投资客', ico: '💰', desc: '投资累计盈利 ¥2,000', target: 2000, stat: 'profitQuest' },
   { id: 'q_hold',   name: '持股王', ico: '📦', desc: '同时持有 20 股股票', target: 20, stat: 'holdQuest' },
   { id: 'q_div',    name: '分红佬', ico: '🧧', desc: '累计获得分红 ¥1,000', target: 1000, stat: 'divQuest' },
+  { id: 'q_lset',   name: '挂单族', ico: '⏱', desc: '设置 3 次限价委托', target: 3, stat: 'limitSet' },
+  { id: 'q_lexec',  name: '自动成交', ico: '⚡', desc: '限价委托自动成交 2 次', target: 2, stat: 'limitQuest' },
 ];
 
 
@@ -1052,6 +1069,8 @@ const ACHIEVEMENTS = [
   { id: 'a35',name: '挑战股神', cond: s => (s.chTrades || 0) >= 10, prog: s => (s.chTrades || 0) / 10 },
   { id: 'a36',name: '产业雏形', cond: s => multLvTotal() >= 3,  prog: () => multLvTotal() / 3 },
   { id: 'a37',name: '全球垄断', cond: s => multLvTotal() >= 12, prog: () => multLvTotal() / 12 },
+  { id: 'a38',name: '限价狙击', cond: s => (s.limitQuest || 0) >= 10, prog: s => (s.limitQuest || 0) / 10 },
+  { id: 'a39',name: '四线布局', cond: s => marketDistinctHeld() >= 4, prog: () => marketDistinctHeld() / 4 },
 ];
 
 
@@ -1071,14 +1090,30 @@ const CHALLENGES = [
   { id: 'c4', name: '无暴击',   ico: '🎲', target: 1e11, limits: ['noCrit'],      reward: 0.05, desc: '暴击完全失效，稳扎稳打冲刺 ¥1000 亿' },
   { id: 'c5', name: '断网经营', ico: '📴', target: 1e11, limits: ['noOffline'],   reward: 0.06, desc: '离线收益归零，必须在线运营冲刺 ¥1000 亿' },
   { id: 'c6', name: '无股之徒', ico: '🚫', target: 1.5e11, limits: ['noInvest'],  reward: 0.09, desc: '禁止投资股票——没有分红、没有股价波动，纯靠自己的帝国冲刺 ¥1500 亿' },
+  { id: 'c7', name: '蓝筹精选', ico: '🏛', target: 5e10, limits: ['stockPool'], reward: 0.10, pool: ['ma1', 'ma3'], desc: '只能投资深空矿业与蓝天航空——把鸡蛋放进两个篮子，分红与差价都要精挑细选，冲刺 ¥500 亿' },
 ];
 const CH_BY_ID = {}; CHALLENGES.forEach(c => CH_BY_ID[c.id] = c);
 function chHas(lim) { return !!(state.challenge && CH_BY_ID[state.challenge] && CH_BY_ID[state.challenge].limits.includes(lim)); }
+// 「蓝筹精选」类挑战：只有池内股票可以买（卖出永远允许，否则玩家会被锁死）
+function chStockAllowed(a) {
+  if (!state.challenge) return true;
+  const c = CH_BY_ID[state.challenge];
+  if (!c || !c.limits.includes('stockPool')) return true;
+  return (c.pool || []).includes(a.id);
+}
+function chPoolNames() {
+  const c = state.challenge ? CH_BY_ID[state.challenge] : null;
+  if (!c || !c.limits.includes('stockPool')) return '';
+  return (c.pool || []).map(id => (MKT_BY_ID[id] ? MKT_BY_ID[id].name : id)).join('、');
+}
 function chLimitNames() {
-  const map = { noMilestone: '里程碑失效', noAuto: '禁自动化', weakStart: '倍率×0.1', noCrit: '禁暴击', noOffline: '禁离线', noInvest: '禁投资' };
+  const map = { noMilestone: '里程碑失效', noAuto: '禁自动化', weakStart: '倍率×0.1', noCrit: '禁暴击', noOffline: '禁离线', noInvest: '禁投资', stockPool: '限选股池' };
   return (CH_BY_ID[state.challenge] ? CH_BY_ID[state.challenge].limits : []).map(l => map[l] || l);
 }
 
+// 价格历史采样点数：原来 60 点 × 每 2 秒 = 2 分钟，太短，撑不起「低买高卖」的判断
+// 提到 240 点（8 分钟），玩家才有足够的高低点参考
+const MKT_HIST_MAX = 240;
 const MARKET_ASSETS = [
   { id: 'ma1', name: '深空矿业', ico: '🚀', base: 100,  vol: 0.030, div: 0.0022, desc: '波动大、分红高，开采深空陨石矿' },
   { id: 'ma2', name: '奶茶连锁', ico: '🧋', base: 60,   vol: 0.018, div: 0.0040, desc: '稳健现金牛，回本慢但从不缺席' },
@@ -1108,7 +1143,7 @@ function incomeSourcesCount() {
   for (const k of INCOME_SOURCES) if ((src[k.id] || 0) > 0) n++;
   return n;
 }
-const SRC_DAYS_KEEP = 7;
+const SRC_DAYS_KEEP = 14;
 function addSource(id, amt) {
   if (!(amt > 0)) return;
   if (!state.src || typeof state.src !== 'object') state.src = {};
@@ -1174,6 +1209,8 @@ const ACH_META = {
   a35: { cat: 'market',   ico: '🎯', desc: '在挑战中累计完成 10 笔股票交易' },
   a36: { cat: 'wealth',   ico: '🏢', desc: '产业线累计 3 级（倍率型升级）' },
   a37: { cat: 'wealth',   ico: '🌐', desc: '产业线累计 12 级（倍率型升级）' },
+  a38: { cat: 'market',   ico: '🎯', desc: '限价委托自动成交 10 次' },
+  a39: { cat: 'market',   ico: '🧺', desc: '同时持有 4 种不同股票' },
 };
 
 
@@ -1234,6 +1271,8 @@ let state = {
   holdQuest: 0,
   divQuest: 0,
   chTrades: 0,
+  limitSet: 0,
+  limitQuest: 0,
   rev: 0,
   savedAt: 0,
 };
@@ -1243,7 +1282,7 @@ let baseSnapshot = null;
 let saveFailed = false;
 
 const MERGE_ADDITIVE = ['total', 'clicks', 'crits', 'lifeClicks', 'lifeBuys', 'lifeStaff', 'events', 'offlineBest', 'prestige', 'crystals', 'perkPointsTotal'];
-const MERGE_MAX = ['perkPoints', 'chTrades'];
+const MERGE_MAX = ['perkPoints', 'chTrades', 'limitSet', 'limitQuest'];
 
 function showSaveWarn(msg) {
   saveFailed = true;
@@ -1262,6 +1301,18 @@ function hideSaveWarn() {
 function snapshotBase() {
   const b = {};
   for (const k of MERGE_ADDITIVE) b[k] = (state[k] || 0);
+  // 收入来源也要记基线：total 用「增量合并」，src 若用「取大」两者口径会打架
+  b.src = {};
+  const curSrc = state.src || {};
+  for (const id in curSrc) b.src[id] = Number(curSrc[id]) || 0;
+  b.srcDays = {};
+  const curDays = state.srcDays || {};
+  for (const dk in curDays) {
+    const dd = curDays[dk];
+    if (!dd || typeof dd !== 'object') continue;
+    b.srcDays[dk] = {};
+    for (const id in dd) b.srcDays[dk][id] = Number(dd[id]) || 0;
+  }
   return b;
 }
 
@@ -1313,26 +1364,36 @@ function mergeState(disk) {
     state.perks[id] = Math.max(Number(state.perks[id]) || 0, Math.floor(dv));
   }
 
-  // —— 收入来源累计：取较大者（同一份存档的两种写法，取多的那份为准）——
+  // —— 收入来源累计：与 total 同口径做「增量合并」——
+  // 不能用「取较大者」：total 是增量合并的，src 取大会让两端口径打架
+  // （两个标签页各赚各的时，src 合计会小于 total，拆解图永远对不上总数）
   if (!state.src || typeof state.src !== 'object') state.src = {};
   const dSrc = disk.src && typeof disk.src === 'object' ? disk.src : {};
+  const bSrc = (base && base.src) || {};
   for (const id in dSrc) {
     const dv = Number(dSrc[id]);
     if (!isFinite(dv) || dv < 0) continue;
-    state.src[id] = Math.max(Number(state.src[id]) || 0, dv);
+    const bv = Number(bSrc[id]) || 0;
+    const mem = Number(state.src[id]) || 0;
+    const merged = mem + (dv - bv);
+    state.src[id] = Math.max(mem, merged);
   }
 
-  // —— 收入来源按日归档：按天取较大值 ——
+  // —— 收入来源按日归档：同样按增量合并，与 src 保持同一口径 ——
   if (!state.srcDays || typeof state.srcDays !== 'object') state.srcDays = {};
   const dSrcDays = disk.srcDays && typeof disk.srcDays === 'object' ? disk.srcDays : {};
+  const bSrcDays = (base && base.srcDays) || {};
   for (const dk in dSrcDays) {
     const dd = dSrcDays[dk];
     if (!dd || typeof dd !== 'object') continue;
     if (!state.srcDays[dk] || typeof state.srcDays[dk] !== 'object') state.srcDays[dk] = {};
+    const bDay = bSrcDays[dk] || {};
     for (const id in dd) {
       const dv = Number(dd[id]);
       if (!isFinite(dv) || dv < 0) continue;
-      state.srcDays[dk][id] = Math.max(Number(state.srcDays[dk][id]) || 0, dv);
+      const bv = Number(bDay[id]) || 0;
+      const mem = Number(state.srcDays[dk][id]) || 0;
+      state.srcDays[dk][id] = Math.max(mem, mem + (dv - bv));
     }
   }
 
@@ -1363,6 +1424,16 @@ function mergeState(disk) {
     merged.wins    = Math.max(mem.wins || 0, dsk.wins || 0);
     merged.profit  = Math.max(mem.profit || 0, dsk.profit || 0);
     merged.dividends = Math.max(mem.dividends || 0, dsk.dividends || 0);
+    // 限价委托：逐股取「有委托的一侧」，两边都有则以内存侧为准
+    merged.orders = merged.orders || {};
+    for (const a of MARKET_ASSETS) {
+      const mo = mem.orders && mem.orders[a.id];
+      const doo = dsk.orders && dsk.orders[a.id];
+      const hasMo = mo && (mo.buy > 0 || mo.sell > 0);
+      const hasDo = doo && (doo.buy > 0 || doo.sell > 0);
+      if (hasMo) merged.orders[a.id] = mo;
+      else if (hasDo) merged.orders[a.id] = doo;
+    }
     state.market = merged;
   }
 }
@@ -1442,6 +1513,7 @@ function ensureMarket(m) {
   if (!m || typeof m !== 'object' || Array.isArray(m)) m = {};
   if (!m.prices || typeof m.prices !== 'object' || Array.isArray(m.prices)) m.prices = {};
   if (!m.holds  || typeof m.holds  !== 'object' || Array.isArray(m.holds))  m.holds  = {};
+  if (!m.orders || typeof m.orders !== 'object' || Array.isArray(m.orders)) m.orders = {};
   if (!m.cost   || typeof m.cost   !== 'object' || Array.isArray(m.cost))   m.cost   = {};
   if (!m.hist   || typeof m.hist   !== 'object' || Array.isArray(m.hist))   m.hist   = {};
   for (const a of MARKET_ASSETS) {
@@ -1451,8 +1523,19 @@ function ensureMarket(m) {
     m.holds[a.id] = isFinite(h) && h > 0 ? Math.floor(h) : 0;
     const c = Number(m.cost[a.id]);
     m.cost[a.id] = isFinite(c) && c > 0 ? c : 0;
+    const od = m.orders[a.id];
+    if (!od || typeof od !== 'object' || Array.isArray(od)) m.orders[a.id] = { buy: 0, sell: 0, qty: 1 };
+    else {
+      const bv = Number(od.buy), sv = Number(od.sell), qv = Number(od.qty);
+      // 原地修正，保留对象引用：mktRunLimitOrders 持有 o 的引用，
+      // 若这里换成新对象，交易函数里 o.buy=0 的撤单会写进旧对象 → 委托永不撤销、每 tick 重复成交
+      od.buy = isFinite(bv) && bv > 0 ? bv : 0;
+      od.sell = isFinite(sv) && sv > 0 ? sv : 0;
+      od.qty = isFinite(qv) && qv >= 1 ? Math.floor(qv) : 1;
+      m.orders[a.id] = od;
+    }
     if (!Array.isArray(m.hist[a.id])) m.hist[a.id] = [];
-    if (m.hist[a.id].length > 60) m.hist[a.id].splice(0, m.hist[a.id].length - 60);
+    if (m.hist[a.id].length > MKT_HIST_MAX) m.hist[a.id].splice(0, m.hist[a.id].length - MKT_HIST_MAX);
   }
   for (const k of ['trades', 'wins']) {
     const v = Number(m[k]);
@@ -1504,36 +1587,38 @@ function marketCostBasis(a) {
   return m.cost[a.id] || 0;
 }
 
-function marketBuy(a) {
-  if (chHas('noInvest')) { addLog('⚠️ 本挑战【' + (CH_BY_ID[state.challenge] ? CH_BY_ID[state.challenge].name : '') + '】禁止投资，无法买卖股票。'); return; }
+// —— 交易核心：买入 / 卖出 ——
+// 手动买卖、批量买入、买满、一键清仓、限价委托全部走这两个函数，
+// 保证「交易次数 / 成本 / 盈亏 / 任务计数」在任何入口下口径完全一致
+function mktDoBuy(a, qty) {
   const m = ensureMarket(state.market);
-  const price = marketPrice(a);
   const cost = marketBuyPrice(a);
-  if (state.money < cost) { addLog('💸 余额不足，买不起 ' + a.name); return; }
-  state.money -= cost;
-  m.holds[a.id] = (m.holds[a.id] || 0) + 1;
-  m.cost[a.id] = (m.cost[a.id] || 0) + cost;
+  if (!(cost > 0)) return 0;
+  // 算术求可买股数，绝不用逐股扣款的 while 循环：
+  // 余额大时（买满）循环会退化成几十亿次迭代，直接把浏览器卡死
+  const want = Math.max(1, Math.floor(qty || 1));
+  const affordable = Math.floor(state.money / cost);
+  const n = Math.min(want, affordable);
+  if (n <= 0) return 0;
+  state.money -= cost * n;
+  m.holds[a.id] = (m.holds[a.id] || 0) + n;
+  m.cost[a.id] = (m.cost[a.id] || 0) + cost * n;
   m.trades = (m.trades || 0) + 1;
   state.market = m;
   state.tradeQuest = (state.tradeQuest || 0) + 1;
-  if (state.challenge) state.chTrades = (state.chTrades || 0) + 1;   // 挑战期间交易计数（永久累计）
+  if (state.challenge) state.chTrades = (state.chTrades || 0) + 1;
   updateHoldQuest();
-  addLog(`📈 买入 ${a.name} 1 股 @ ¥${fmt(price)}（成交价 ¥${fmt(cost)}）`);
-  SFX.buy();
-  refresh();
-  renderMarket();
-  save();
+  return n;
 }
-
-function marketSell(a) {
-  if (chHas('noInvest')) { addLog('⚠️ 本挑战【' + (CH_BY_ID[state.challenge] ? CH_BY_ID[state.challenge].name : '') + '】禁止投资，无法买卖股票。'); return; }
+function mktDoSell(a, qty) {
   const m = ensureMarket(state.market);
   const held = m.holds[a.id] || 0;
-  if (held <= 0) { addLog('📉 你没有持有 ' + a.name); return; }
-  const price = marketPrice(a);
+  if (held <= 0) return null;
+  const n = (qty > 0) ? Math.min(held, Math.floor(qty)) : held;
   const unit = marketSellPrice(a);
-  const proceeds = unit * held;
-  const basis = marketCostBasis(a);
+  const proceeds = unit * n;
+  const basisTotal = m.cost[a.id] || 0;
+  const basis = Math.round(basisTotal * n / held);
   const gain = proceeds - basis;
   state.money += proceeds;
   state.total += Math.max(0, gain);
@@ -1544,16 +1629,130 @@ function marketSell(a) {
     state.earnQuest = (state.earnQuest || 0) + gain;
     addSource('market', gain);
   }
-  m.holds[a.id] = 0;
-  m.cost[a.id] = 0;
+  m.holds[a.id] = held - n;
+  m.cost[a.id] = basisTotal - basis;
   m.trades = (m.trades || 0) + 1;
   state.market = m;
   state.tradeQuest = (state.tradeQuest || 0) + 1;
-  if (state.challenge) state.chTrades = (state.chTrades || 0) + 1;   // 挑战期间交易计数（永久累计）
+  if (state.challenge) state.chTrades = (state.chTrades || 0) + 1;
   updateHoldQuest();
-  addLog(gain >= 0
-    ? `📉 卖出 ${a.name} ×${held}，盈利 ¥${fmt(gain)}`
-    : `📉 卖出 ${a.name} ×${held}，亏损 ¥${fmt(-gain)}`);
+  return { n, proceeds, gain };
+}
+
+// —— 限价委托：设好价就不用盯着屏幕，行情触价自动成交 ——
+// 买入限价：价格 ≤ 买价时买入指定股数（一次性，成交即撤销）
+// 卖出限价：价格 ≥ 卖价时卖出该股全部持仓（一次性，成交即撤销）
+function setLimitOrder(a, buy, sell, qty) {
+  if (chHas('noInvest')) { addLog('⚠️ 本挑战禁止投资，无法设置限价委托。'); return; }
+  if (!chStockAllowed(a)) { addLog('⚠️ 本挑战限选股池，' + a.name + ' 不在池内，无法挂单。'); return; }
+  const m = ensureMarket(state.market);
+  const o = m.orders[a.id] || { buy: 0, sell: 0, qty: 1 };
+  const nb = (isFinite(buy) && buy > 0) ? Math.round(buy) : 0;
+  const ns = (isFinite(sell) && sell > 0) ? Math.round(sell) : 0;
+  o.buy = nb;
+  o.sell = ns;
+  o.qty = (isFinite(qty) && qty >= 1) ? Math.floor(qty) : 1;
+  m.orders[a.id] = o;
+  state.market = m;
+  if (nb > 0 || ns > 0) {
+    state.limitSet = (state.limitSet || 0) + 1;
+    const parts = [];
+    if (nb > 0) parts.push('买 ≤ ¥' + fmt(nb) + '（' + o.qty + ' 股）');
+    if (ns > 0) parts.push('卖 ≥ ¥' + fmt(ns));
+    addLog('⏱ 已挂限价委托：' + a.name + ' ' + parts.join(' ｜ '));
+  } else {
+    addLog('⏱ 已撤销 ' + a.name + ' 的限价委托。');
+  }
+  save();
+  renderMarket();
+}
+function mktRunLimitOrders() {
+  if (chHas('noInvest')) return;
+  const m = ensureMarket(state.market);
+  const orders = m.orders || {};
+  let fired = false;
+  for (const a of MARKET_ASSETS) {
+    const o = orders[a.id];
+    if (!o) continue;
+    const price = marketPrice(a);
+    if (o.buy > 0 && price <= o.buy) {
+      const limit = o.buy;
+      const n = mktDoBuy(a, o.qty || 1);
+      o.buy = 0;   // 一次性委托：成交或失败都撤单，避免每 2 秒反复刷屏
+      fired = true;
+      if (n > 0) {
+        state.limitQuest = (state.limitQuest || 0) + 1;
+        addLog('⏱ 限价买入 ' + a.name + ' ' + n + ' 股 @ ¥' + fmt(price) + '（委托价 ≤ ¥' + fmt(limit) + '）');
+        SFX.buy();
+      } else {
+        addLog('⏱ 限价买入 ' + a.name + ' 失败：余额不足，委托已撤销。');
+      }
+    }
+    if (o.sell > 0 && price >= o.sell) {
+      const limit = o.sell;
+      const r = mktDoSell(a, 0);
+      if (r) {
+        o.sell = 0;
+        state.limitQuest = (state.limitQuest || 0) + 1;
+        fired = true;
+        addLog('⏱ 限价卖出 ' + a.name + ' ' + r.n + ' 股 @ ¥' + fmt(price) + '（委托价 ≥ ¥' + fmt(limit) + '），盈亏 ¥' + fmt(r.gain));
+        SFX.event();
+      }
+    }
+  }
+  if (fired) {
+    state.market = m;
+    refresh();
+    renderMarket();
+    save();
+  }
+}
+
+// 行情区间高低点：给出「当前处在什么位置」的判断依据，低买高卖才不是盲猜
+function marketRange(a) {
+  const m = ensureMarket(state.market);
+  const hist = m.hist[a.id] || [];
+  if (hist.length < 4) return null;
+  let lo = Infinity, hi = -Infinity;
+  for (const v of hist) { if (v < lo) lo = v; if (v > hi) hi = v; }
+  if (!(hi > lo)) return null;
+  const p = marketPrice(a);
+  const pos = Math.max(0, Math.min(100, (p - lo) / (hi - lo) * 100));
+  return { lo, hi, pos, n: hist.length };
+}
+function marketDistinctHeld() {
+  const m = state.market;
+  if (!m) return 0;
+  let n = 0;
+  for (const a of MARKET_ASSETS) if ((m.holds[a.id] || 0) > 0) n++;
+  return n;
+}
+
+function marketBuy(a) {
+  if (chHas('noInvest')) { addLog('⚠️ 本挑战【' + (CH_BY_ID[state.challenge] ? CH_BY_ID[state.challenge].name : '') + '】禁止投资，无法买卖股票。'); return; }
+  if (!chStockAllowed(a)) { addLog('⚠️ 本挑战限选股池（' + chPoolNames() + '），' + a.name + ' 不在池内。'); return; }
+  const price = marketPrice(a);
+  const cost = marketBuyPrice(a);
+  if (state.money < cost) { addLog('💸 余额不足，买不起 ' + a.name); return; }
+  const n = mktDoBuy(a, 1);
+  if (n <= 0) { addLog('💸 余额不足，买不起 ' + a.name); return; }
+  addLog('📈 买入 ' + a.name + ' 1 股 @ ¥' + fmt(price) + '（成交价 ¥' + fmt(cost) + '）');
+  SFX.buy();
+  refresh();
+  renderMarket();
+  save();
+}
+
+function marketSell(a) {
+  if (chHas('noInvest')) { addLog('⚠️ 本挑战【' + (CH_BY_ID[state.challenge] ? CH_BY_ID[state.challenge].name : '') + '】禁止投资，无法买卖股票。'); return; }
+  const held = (state.market && state.market.holds && state.market.holds[a.id]) || 0;
+  if (held <= 0) { addLog('📉 你没有持有 ' + a.name); return; }
+  const price = marketPrice(a);
+  const r = mktDoSell(a, 0);
+  if (!r) { addLog('📉 你没有持有 ' + a.name); return; }
+  addLog(r.gain >= 0
+    ? '📉 卖出 ' + a.name + ' ×' + r.n + '，盈利 ¥' + fmt(r.gain)
+    : '📉 卖出 ' + a.name + ' ×' + r.n + '，亏损 ¥' + fmt(-r.gain));
   SFX.event();
   refresh();
   renderMarket();
@@ -1571,9 +1770,10 @@ function marketPriceTick() {
     m.prices[a.id] = p;
     const h = m.hist[a.id];
     h.push(p);
-    if (h.length > 60) h.shift();
+    if (h.length > MKT_HIST_MAX) h.shift();
   }
   state.market = m;
+  mktRunLimitOrders();
 }
 
 // 分红结算：按真实经过时间发放，界面上「每秒分红」就是实际每秒到账
@@ -1633,20 +1833,11 @@ function drawSpark(canvas, data) {
 
 function marketBuyBulk(a, maxN) {
   if (chHas('noInvest')) { addLog('⚠️ 本挑战【' + (CH_BY_ID[state.challenge] ? CH_BY_ID[state.challenge].name : '') + '】禁止投资，无法买卖股票。'); return; }
+  if (!chStockAllowed(a)) { addLog('⚠️ 本挑战限选股池（' + chPoolNames() + '），' + a.name + ' 不在池内。'); return; }
   const cap = Math.max(1, maxN || 10);
-  const m = ensureMarket(state.market);
   const price = marketPrice(a);
-  const cost = marketBuyPrice(a);
-  let n = 0;
-  while (n < cap && state.money >= cost) { state.money -= cost; n++; }
+  const n = mktDoBuy(a, cap);
   if (n <= 0) { addLog('💸 余额不足，买不起 ' + a.name); return; }
-  m.holds[a.id] = (m.holds[a.id] || 0) + n;
-  m.cost[a.id] = (m.cost[a.id] || 0) + cost * n;
-  m.trades = (m.trades || 0) + 1;
-  state.market = m;
-  state.tradeQuest = (state.tradeQuest || 0) + 1;
-  if (state.challenge) state.chTrades = (state.chTrades || 0) + 1;   // 挑战期间交易计数（永久累计）
-  updateHoldQuest();
   addLog('📈 买入 ' + a.name + ' ' + n + ' 股 @ ¥' + fmt(price));
   SFX.buy();
   refresh(); renderMarket(); save();
@@ -1655,19 +1846,13 @@ function marketBuyBulk(a, maxN) {
 // 买满：用全部现金尽可能多地买入该股（与商店「买满」同一套语义）
 function marketBuyMax(a) {
   if (chHas('noInvest')) { addLog('⚠️ 本挑战【' + (CH_BY_ID[state.challenge] ? CH_BY_ID[state.challenge].name : '') + '】禁止投资，无法买卖股票。'); return; }
-  const m = ensureMarket(state.market);
+  if (!chStockAllowed(a)) { addLog('⚠️ 本挑战限选股池（' + chPoolNames() + '），' + a.name + ' 不在池内。'); return; }
   const cost = marketBuyPrice(a);
   if (!(cost > 0) || state.money < cost) { addLog('💸 余额不足，买不起 ' + a.name); return; }
-  const n = Math.floor(state.money / cost);
+  const want = Math.floor(state.money / cost);
+  if (want <= 0) { addLog('💸 余额不足，买不起 ' + a.name); return; }
+  const n = mktDoBuy(a, want);
   if (n <= 0) { addLog('💸 余额不足，买不起 ' + a.name); return; }
-  state.money -= cost * n;
-  m.holds[a.id] = (m.holds[a.id] || 0) + n;
-  m.cost[a.id] = (m.cost[a.id] || 0) + cost * n;
-  m.trades = (m.trades || 0) + 1;
-  state.market = m;
-  state.tradeQuest = (state.tradeQuest || 0) + 1;
-  if (state.challenge) state.chTrades = (state.chTrades || 0) + 1;   // 挑战期间交易计数（永久累计）
-  updateHoldQuest();
   addLog('💰 买满 ' + a.name + '：' + n + ' 股 @ ¥' + fmt(cost));
   SFX.buy();
   refresh(); renderMarket(); save();
@@ -1675,7 +1860,7 @@ function marketBuyMax(a) {
 
 // 智能投资：在买得起的股票里挑收益率最高的一只，买入 10 股
 function marketSmartPick() {
-  const arr = MARKET_ASSETS.filter(a => state.money >= marketBuyPrice(a));
+  const arr = MARKET_ASSETS.filter(a => chStockAllowed(a) && state.money >= marketBuyPrice(a));
   if (!arr.length) return null;
   arr.sort((x, y) => y.div - x.div);
   return arr[0];
@@ -1701,35 +1886,16 @@ function updateHoldQuest() {
 
 function marketSellAll() {
   if (chHas('noInvest')) { addLog('⚠️ 本挑战【' + (CH_BY_ID[state.challenge] ? CH_BY_ID[state.challenge].name : '') + '】禁止投资，无法买卖股票。'); return; }
-  const m = ensureMarket(state.market);
   let total = 0;
   let any = false;
   for (const a of MARKET_ASSETS) {
-    const held = m.holds[a.id] || 0;
+    const held = (state.market && state.market.holds && state.market.holds[a.id]) || 0;
     if (held <= 0) continue;
     any = true;
-    const price = marketPrice(a);
-    const proceeds = marketSellPrice(a) * held;
-    const basis = marketCostBasis(a);
-    const gain = proceeds - basis;
-    state.money += proceeds;
-    state.total += Math.max(0, gain);
-    m.profit = (m.profit || 0) + gain;
-    if (gain > 0) {
-      m.wins = (m.wins || 0) + 1;
-      state.profitQuest = (state.profitQuest || 0) + gain;
-      state.earnQuest = (state.earnQuest || 0) + gain;
-      addSource('market', gain);
-    }
-    m.holds[a.id] = 0; m.cost[a.id] = 0;
-    m.trades = (m.trades || 0) + 1;
-    state.tradeQuest = (state.tradeQuest || 0) + 1;
-  if (state.challenge) state.chTrades = (state.chTrades || 0) + 1;   // 挑战期间交易计数（永久累计）
-    total += gain;
+    const r = mktDoSell(a, 0);
+    if (r) total += r.gain;
   }
-  state.market = m;
   if (!any) { addLog('📭 你手上没有股票，无仓可清。'); return; }
-  updateHoldQuest();
   addLog(total >= 0 ? ('💸 一键清仓完成，总盈亏 +¥' + fmt(total)) : ('💸 一键清仓完成，总盈亏 -¥' + fmt(-total)));
   SFX.event();
   refresh(); renderMarket(); save();
@@ -1771,12 +1937,24 @@ function marketCardShell(a) {
       <div class="se s-hold">持仓 0 股 ｜ 成本 ¥0 ｜ 盈亏 ¥0（0.0%）</div>
       <div class="se s-div">分红 ¥0/秒 ｜ 收益率 0%/秒</div>
       <div class="se s-rate">买入 ¥0 / 卖出 ¥0 ｜ 波动 0% ｜ 回本价 ¥0</div>
+      <div class="se s-range">区间 ¥0 ~ ¥0 ｜ 当前位置 50%</div>
+      <div class="se s-order">⏱ 未设限价委托</div>
       <div class="mbtns">
         <button class="sb" data-buy="${a.id}">买入1</button>
         <button class="sb" data-buy10="${a.id}">买入10</button>
         <button class="sb sb-max" data-buymax="${a.id}" title="用全部现金尽可能多地买入">买满</button>
         <button class="sb sb-sell" data-sell="${a.id}">全部卖出</button>
       </div>
+      <details class="mkt-ord">
+        <summary>⏱ 限价委托（触价自动成交）</summary>
+        <div class="mo-row">
+          <label>买 ≤<input class="mo-in" type="number" min="0" step="1" placeholder="不限" data-lobuy="${a.id}"></label>
+          <label>股<input class="mo-in" type="number" min="1" step="1" placeholder="1" data-loqty="${a.id}"></label>
+          <label>卖 ≥<input class="mo-in" type="number" min="0" step="1" placeholder="不限" data-losell="${a.id}"></label>
+          <button class="sb sb-max" data-loset="${a.id}">挂单</button>
+          <button class="sb sb-sell" data-locancel="${a.id}">撤单</button>
+        </div>
+      </details>
     </div>`;
 }
 
@@ -1797,6 +1975,21 @@ function bindMarketEvents(box) {
   });
   box.querySelectorAll('button[data-sell]').forEach(b => {
     b.onclick = () => { const a = MKT_BY_ID[b.dataset.sell]; if (a) marketSell(a); };
+  });
+  box.querySelectorAll('button[data-loset]').forEach(b => {
+    b.onclick = () => {
+      const a = MKT_BY_ID[b.dataset.loset];
+      if (!a) return;
+      const card = mktUI.cards[a.id];
+      const rv = (el) => { const v = el ? parseFloat(el.value) : 0; return isFinite(v) ? v : 0; };
+      setLimitOrder(a, rv(card && card.ordBuy), rv(card && card.ordSell), rv(card && card.ordQty) || 1);
+    };
+  });
+  box.querySelectorAll('button[data-locancel]').forEach(b => {
+    b.onclick = () => {
+      const a = MKT_BY_ID[b.dataset.locancel];
+      if (a) setLimitOrder(a, 0, 0, 1);
+    };
   });
   box.querySelectorAll('.sort-btn').forEach(b => {
     b.onclick = () => {
@@ -1862,6 +2055,11 @@ function renderMarket(force) {
         hold: el.querySelector('.s-hold'),
         div: el.querySelector('.s-div'),
         rate: el.querySelector('.s-rate'),
+        range: el.querySelector('.s-range'),
+        order: el.querySelector('.s-order'),
+        ordBuy: el.querySelector('[data-lobuy]'),
+        ordQty: el.querySelector('[data-loqty]'),
+        ordSell: el.querySelector('[data-losell]'),
         badge: el.querySelector('.s-badge'),
         buy1: el.querySelector('[data-buy]'),
         buy10: el.querySelector('[data-buy10]'),
@@ -1923,15 +2121,34 @@ function updateMarketValues(list) {
     if (c.hold) c.hold.textContent = `持仓 ${held} 股 ｜ 成本 ¥${fmt(basis)} ｜ 盈亏 ¥${fmt(profit)}（${pnlPct >= 0 ? '+' : ''}${pnlPct.toFixed(1)}%）`;
     if (c.div) c.div.textContent = `分红 ¥${fmt(held * marketDivPerShare(a))}/秒 ｜ 收益率 ${(a.div * 100).toFixed(2)}%/秒`;
     if (c.rate) c.rate.textContent = `买入 ¥${fmt(buyP)} / 卖出 ¥${fmt(sellP)} ｜ 波动 ${(a.vol * 100).toFixed(1)}% ｜ 回本价 ¥${fmt(held > 0 ? basis / held : buyP)}`;
+    const rg = marketRange(a);
+    if (c.range) {
+      c.range.textContent = rg
+        ? `近 ${Math.round(rg.n * 2 / 60)} 分钟区间 ¥${fmt(rg.lo)} ~ ¥${fmt(rg.hi)} ｜ 当前位置 ${rg.pos.toFixed(0)}%`
+        : '区间采样中…';
+      c.range.style.color = rg ? (rg.pos <= 25 ? 'var(--green)' : (rg.pos >= 75 ? 'var(--red)' : 'var(--gold-dark)')) : 'var(--muted)';
+    }
+    const od = (m.orders && m.orders[a.id]) || { buy: 0, sell: 0, qty: 1 };
+    if (c.order) {
+      c.order.textContent = (od.buy > 0 || od.sell > 0)
+        ? '⏱ 委托中：' + (od.buy > 0 ? '买 ≤ ¥' + fmt(od.buy) + '（' + od.qty + ' 股）' : '') + (od.buy > 0 && od.sell > 0 ? ' ｜ ' : '') + (od.sell > 0 ? '卖 ≥ ¥' + fmt(od.sell) : '')
+        : '⏱ 未设限价委托';
+      c.order.style.color = (od.buy > 0 || od.sell > 0) ? 'var(--blue)' : 'var(--muted)';
+    }
+    // 输入框只在没有焦点时同步，避免打断正在输入的玩家
+    if (c.ordBuy && document.activeElement !== c.ordBuy) c.ordBuy.value = od.buy > 0 ? String(Math.round(od.buy)) : '';
+    if (c.ordSell && document.activeElement !== c.ordSell) c.ordSell.value = od.sell > 0 ? String(Math.round(od.sell)) : '';
+    if (c.ordQty && document.activeElement !== c.ordQty) c.ordQty.value = String(od.qty || 1);
 
     const noInvest = chHas('noInvest');
     const noMoney = state.money < buyP;
-    if (c.buy1)   c.buy1.disabled   = (noInvest || noMoney);
-    if (c.buy10)  c.buy10.disabled  = (noInvest || state.money < buyP * 10);
-    if (c.buyMax) c.buyMax.disabled = (noInvest || noMoney);
+    const noPool = !chStockAllowed(a);
+    if (c.buy1)   c.buy1.disabled   = (noInvest || noMoney || noPool);
+    if (c.buy10)  c.buy10.disabled  = (noInvest || state.money < buyP * 10 || noPool);
+    if (c.buyMax) c.buyMax.disabled = (noInvest || noMoney || noPool);
     if (c.sell)   c.sell.disabled   = (held <= 0 || noInvest);
     // 按钮禁用时说明原因，避免玩家误以为「投资功能坏了」
-    const tip = noInvest ? '本挑战禁止投资' : (noMoney ? '余额不足，先去赚点钱' : '点击购买');
+    const tip = noInvest ? '本挑战禁止投资' : (noPool ? '本挑战限选股池，不含该股' : (noMoney ? '余额不足，先去赚点钱' : '点击购买'));
     if (c.buy1)   c.buy1.title   = tip;
     if (c.buy10)  c.buy10.title  = noInvest ? tip : (state.money < buyP * 10 ? '余额不足' : '一次买 10 股');
     if (c.buyMax) c.buyMax.title = noInvest ? tip : (noMoney ? '余额不足，先去赚点钱' : '用全部现金尽可能多地买入');
@@ -2247,7 +2464,10 @@ function updateShopState() {
       hint = `当前全局 <b>+${Math.round(cur * 100)}%</b> → 下一级 <b>+${Math.round(next * 100)}%</b>` +
         ` ｜ 全局倍率 ×${(1 + cur).toFixed(2)} → ×${(1 + next).toFixed(2)}`;
     } else if (u.type === 'crit') {
-      hint = `暴击率 +${n * u.chance}% · 暴击 ×${u.mult} ｜ 期望点击收益 ×${(1 + (critChance() / 100) * (u.mult - 1)).toFixed(2)}`;
+      // 期望点击收益必须用「实际总倍率」critMult()（基础 3 + 各升级累加），
+      // 不能用本条升级自己的 u.mult —— 否则玩家按提示决策会被误导
+      const realMult = critMult();
+      hint = `暴击率 +${n * u.chance}% · 暴击倍率 +${u.mult} ｜ 当前总倍率 ×${realMult} ｜ 期望点击收益 ×${(1 + (critChance() / 100) * (realMult - 1)).toFixed(2)}`;
     } else if (u.type === 'offline') {
       hint = `离线收益 ×${offlineMult().toFixed(2)} ｜ 结算上限 ${fmtDuration(offlineCapSecs())}`;
     }
@@ -2418,6 +2638,8 @@ function todayQuests() {
   state.profitQuest = 0;
   state.holdQuest = 0;
   state.divQuest = 0;
+  state.limitSet = 0;
+  state.limitQuest = 0;
   const seed = questSeed();
   const pool = QUESTS.slice();
   const picked = [];
@@ -2440,6 +2662,8 @@ function questProgress(q) {
     case 'profitQuest': return state.profitQuest || 0;
     case 'holdQuest': return state.holdQuest || 0;
     case 'divQuest': return state.divQuest || 0;
+    case 'limitSet': return state.limitSet || 0;
+    case 'limitQuest': return state.limitQuest || 0;
     default: return 0;
   }
 }
@@ -2447,7 +2671,8 @@ function questProgress(q) {
 function questReward(q) {
   const base = Math.max(incomePerSec() * 30, 1000);
   const scale = { clickQuest: 0.6, buyQuest: 1.0, critQuest: 0.8, earnQuest: 1.2, staffQuest: 1.0, msQuest: 1.5,
-                 tradeQuest: 1.1, profitQuest: 1.3, holdQuest: 1.0, divQuest: 1.2 }[q.stat] || 1;
+                 tradeQuest: 1.1, profitQuest: 1.3, holdQuest: 1.0, divQuest: 1.2,
+                 limitSet: 1.0, limitQuest: 1.4 }[q.stat] || 1;
   return Math.floor(base * scale * perkQuestMult());
 }
 function questDone(q) { return questProgress(q) >= q.target; }
@@ -2557,13 +2782,15 @@ function checkMilestones() {
 function renderStats() {
   const elapsed = Math.max(1, (Date.now() - (state.startedAt || Date.now())) / 1000);
   const ips = incomePerSec();
-  const autoEarn = ips * elapsed;
-  const clickEarn = Math.max(0, state.total - autoEarn);
-  const sum = autoEarn + clickEarn;
-  const autoPct = sum > 0 ? Math.round(autoEarn / sum * 100) : 0;
+  // 被动占比用「真实收入来源」口径（state.src 逐条记账），
+  // 而不是「当前每秒收入 × 总时长」的粗估 —— 后者收入涨上来后会把占比顶到 100%
+  const srcNow = state.src || {};
+  const srcTotal = INCOME_SOURCES.reduce((a, k) => a + (srcNow[k.id] || 0), 0);
+  const srcAuto = srcNow.auto || 0;
+  const autoPct = srcTotal > 0 ? Math.round(srcAuto / srcTotal * 100) : 0;
   const critRate = state.clicks > 0 ? (state.crits / state.clicks * 100) : 0;
   const avgCritMult = 1 + (critMult() - 1) * critChance() / 100;
-  const msDone = MILESTONES.filter(m => state.total >= m.th).length;
+  const msDone = MILESTONES.filter(m => scopedTotal() >= m.th).length;
 
   let html = '';
 
@@ -2573,9 +2800,21 @@ function renderStats() {
     <div class="metric"><div class="v">¥${fmt(ips * 60)}</div><div class="k">每分钟收入</div></div>
     <div class="metric"><div class="v">¥${fmt(state.total)}</div><div class="k">历史累计赚取</div></div>
     <div class="metric"><div class="v">¥${fmt(state.total / Math.max(elapsed / 60, 1))}</div><div class="k">平均每分钟收益</div></div>
-    <div class="metric"><div class="v">${autoPct}%</div><div class="k">被动收益占比（估算）</div></div>
+    <div class="metric"><div class="v">${autoPct}%</div><div class="k">被动收益占比（按来源统计）</div></div>
     <div class="metric"><div class="v">${critRate.toFixed(1)}%</div><div class="k">实际暴击率</div></div>
     <div class="metric"><div class="v">×${avgCritMult.toFixed(2)}</div><div class="k">平均暴击倍率</div></div>
+  </div>`;
+
+  // —— 离线收益预估：玩家最常问「我关掉游戏一小时能赚多少」——
+  const offBase = ips * offlineMult() + marketDividend();
+  const offHour = offBase * 3600;
+  const offCap = offlineCapSecs();
+  const offMax = offBase * offCap;
+  html += `<div class="sec-title">😴 离线收益预估</div><div class="metric-grid">
+    <div class="metric"><div class="v">¥${fmt(offHour)}</div><div class="k">离线 1 小时</div></div>
+    <div class="metric"><div class="v">¥${fmt(offMax)}</div><div class="k">满上限 ${Math.round(offCap / 3600)} 小时</div></div>
+    <div class="metric"><div class="v">×${offlineMult().toFixed(2)}</div><div class="k">离线倍率</div></div>
+    <div class="metric"><div class="v">${Math.round(offCap / 3600)}h</div><div class="k">结算上限</div></div>
   </div>`;
 
   html += `<div class="sec-title">🏅 全局加成来源</div>
@@ -2722,6 +2961,25 @@ function renderIncomeSources() {
     </div>`;
   }
   html += `</div>`;
+
+  // 近 7 天 vs 上一个 7 天：判断整体生意是在扩张还是萎缩
+  const weekA = dayKeys.slice(-7);
+  const weekB = dayKeys.slice(-14, -7);
+  if (weekA.length && weekB.length) {
+    const sumA = weekA.reduce((a, k) => a + sumOf(days[k]), 0);
+    const sumB = weekB.reduce((a, k) => a + sumOf(days[k]), 0);
+    const wDiff = sumA - sumB;
+    const wTxt = sumB > 0
+      ? (wDiff === 0 ? '持平' : `${wDiff > 0 ? '▲' : '▼'} ${Math.abs(wDiff / sumB * 100).toFixed(1)}%`)
+      : '—';
+    const wCol = (sumB > 0 && wDiff !== 0) ? (wDiff > 0 ? 'var(--red)' : 'var(--green)') : 'var(--muted)';
+    html += `<div class="sec-title" style="margin-top:16px;">🗓️ 本周 vs 上周</div>
+      <div class="metric-grid">
+        <div class="metric"><div class="v">¥${fmt(sumA)}</div><div class="k">近 7 天</div></div>
+        <div class="metric"><div class="v">¥${fmt(sumB)}</div><div class="k">上 7 天</div></div>
+        <div class="metric"><div class="v" style="color:${wCol}">${wTxt}</div><div class="k">环比变化</div></div>
+      </div>`;
+  }
 
   // 近 7 日趋势
   if (dayKeys.length) {
@@ -3295,6 +3553,7 @@ function updateBadges() {
       autoSel: {}, chart: [], crystals: 0,
       market: null, src: {}, srcDays: {}, prestigePath: 'balance',
       tradeQuest: 0, profitQuest: 0, holdQuest: 0, divQuest: 0, chTrades: 0,
+      limitSet: 0, limitQuest: 0,
       challenge: null, chBaseTotal: 0, chDone: {}, challengeMult: 1, _chBackup: null
     });
     ensureFields(state);
@@ -3361,7 +3620,7 @@ function ensureFields(s) {
   if (!s.chDone || typeof s.chDone !== 'object' || Array.isArray(s.chDone)) s.chDone = {};
   if (typeof s.challengeMult !== 'number' || !isFinite(s.challengeMult) || s.challengeMult < 1) s.challengeMult = 1;
   if (s._chBackup !== null && (typeof s._chBackup !== 'object' || !s._chBackup || Array.isArray(s._chBackup))) s._chBackup = null;
-  for (const k of ['clickQuest','buyQuest','critQuest','earnQuest','staffQuest','msQuest','tradeQuest','profitQuest','holdQuest','divQuest','chTrades','lifeClicks','lifeBuys','lifeStaff']) {
+  for (const k of ['clickQuest','buyQuest','critQuest','earnQuest','staffQuest','msQuest','tradeQuest','profitQuest','holdQuest','divQuest','chTrades','limitSet','limitQuest','lifeClicks','lifeBuys','lifeStaff']) {
     if (typeof s[k] !== 'number' || !isFinite(s[k]) || s[k] < 0) s[k] = 0;
   }
   for (const k of ['money','total','crits','offlineBest','prestige','events']) {
@@ -3413,6 +3672,7 @@ function defaultState() {
     chDone: {}, challengeMult: 1, _chBackup: null,
     market: null, src: {}, srcDays: {},
     tradeQuest: 0, profitQuest: 0, holdQuest: 0, divQuest: 0, chTrades: 0,
+    limitSet: 0, limitQuest: 0,
     rev: 0, savedAt: 0
   };
 }
@@ -3482,7 +3742,7 @@ $('importGo').onclick = () => {
   if (!state.autoSel || typeof state.autoSel !== 'object') state.autoSel = {};
   if (!Array.isArray(state.chart)) state.chart = [];
   if (typeof state.crystals !== 'number' || state.crystals < 0) state.crystals = 0;
-  for (const k of ['clickQuest','buyQuest','critQuest','earnQuest','staffQuest','msQuest','tradeQuest','profitQuest','holdQuest','divQuest']) {
+  for (const k of ['clickQuest','buyQuest','critQuest','earnQuest','staffQuest','msQuest','tradeQuest','profitQuest','holdQuest','divQuest','limitSet','limitQuest']) {
     if (typeof state[k] !== 'number' || state[k] < 0) state[k] = 0;
   }
   ensureFields(state);
@@ -3499,6 +3759,9 @@ function renderPrestige() {
   const avail = prestigeAvailable();
   const can = canPrestige();
   const sagePct = Math.round((sageMult() - 1) * 100);
+  // 文案跟着常量走：以前写死「+8%」，而常量是 10%，玩家看到的是错的
+  const perPointEl = $('prestigePerPoint');
+  if (perPointEl) perPointEl.textContent = '+' + Math.round(PRESTIGE_PER_POINT * 100) + '%';
   $('prestigeInfo').innerHTML = `
     <div class="stat" style="margin-bottom:12px;">
       <div class="v">${state.prestige}</div><div class="k">当前声望 🌟</div>
@@ -3506,7 +3769,7 @@ function renderPrestige() {
     <div class="own">🔮 <b>贤者水晶 ${state.crystals || 0}</b> 颗 — 永久全局加成 <b style="color:var(--gold-dark)">+${sagePct}%</b>（√式增长，永不封顶）</div>
     <div class="own">声望加成：<b style="color:var(--gold-dark)">+${Math.round(PRESTIGE_PER_POINT * state.prestige * 100)}%</b>（每点 +${Math.round(PRESTIGE_PER_POINT * 100)}%，用于点天赋树）</div>
     <div class="own">成就加成：<b style="color:var(--gold-dark)">+${Math.round(0.012 * achCount() * 100)}%</b>（${achCount()}/${ACHIEVEMENTS.length} 个 · 每个 +1.2%）</div>
-    <div class="own">里程碑加成：<b style="color:var(--gold-dark)">+${Math.round(milestoneBonus() * 100)}%</b>（${MILESTONES.filter(m => state.total >= m.th).length}/${MILESTONES.length} 档 · 超档后每 10× 再 +2%，永无止境）</div>
+    <div class="own">里程碑加成：<b style="color:var(--gold-dark)">+${Math.round(milestoneBonus() * 100)}%</b>（${MILESTONES.filter(m => scopedTotal() >= m.th).length}/${MILESTONES.length} 档 · 超档后每 10× 再 +2%，永无止境）</div>
     <div class="own">天赋加成：<b style="color:var(--gold-dark)">+${Math.round((perkMult() - 1) * 100)}%</b>（生财有道 Lv.${perkLv('pk_money')} · 共 ${Object.values(state.perks || {}).reduce((a, b) => a + b, 0)} 级）</div>
     <div class="own">产业线加成：<b style="color:var(--gold-dark)">+${Math.round((multBonus() - 1) * 100)}%</b>（连锁加盟 / 产业集团 / 资本帝国 / 全球垄断 —— 倍率型升级，让财富曲线指数化）</div>
     <div class="own">全局总加成：<b style="color:var(--gold-dark)">+${Math.round((globalMult() - 1) * 100)}%</b></div>
@@ -3707,6 +3970,7 @@ function enterChallenge(id) {
     tradeQuest: state.tradeQuest, profitQuest: state.profitQuest,
     holdQuest: state.holdQuest, divQuest: state.divQuest,
     srcDays: JSON.parse(JSON.stringify(state.srcDays || {})),
+    ach: JSON.parse(JSON.stringify(state.ach || {})),
     market: state.market ? JSON.parse(JSON.stringify(state.market)) : null,
     claimed: JSON.parse(JSON.stringify((state.quest && state.quest.claimed) || {})),
     bonusClaimed: state.quest ? !!state.quest.bonusClaimed : false
@@ -3744,6 +4008,9 @@ function exitChallenge(finished) {
     state.tradeQuest = b.tradeQuest || 0; state.profitQuest = b.profitQuest || 0;
     state.holdQuest = b.holdQuest || 0; state.divQuest = b.divQuest || 0;
     if (b.srcDays) state.srcDays = b.srcDays;
+    // 成就回滚：挑战期间解锁的成就不应永久保留（否则「无股之徒」等挑战能白嫖成就加成）。
+    // 回滚后由 refresh() → checkAch() 重新评估：真正永久的成就（如「挑战股神」看 chTrades）会自动解锁回来
+    if (b.ach) state.ach = b.ach;
     state.market = b.market || null;   // 恢复挑战前的持仓（挑战中买卖的盈亏只影响挑战进度）
     if (state.quest) {
       state.quest.claimed = b.claimed || {};
@@ -3799,7 +4066,7 @@ function renderChallenges() {
       <div class="ach-bar"><i style="width:${pct.toFixed(1)}%"></i></div>
       进度：¥${fmt(prog)} / ¥${fmt(active.target)}（${pct.toFixed(1)}%）｜ 剩余 <b>¥${fmt(remain)}</b>｜ 按当前每秒收入预计还需 <b>${eta}</b>
       <div style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.7;">
-        💡 <b>挑战从零开始</b>：金币与升级已清零，股票持仓也会暂时清空。先点几下金币<b>攒出本金</b>，之后${active.limits.includes('noInvest') ? '本挑战禁止投资，只能靠经营冲刺' : '就能<b>正常买卖股票</b>，分红照发并计入挑战进度'}。<br>
+        💡 <b>挑战从零开始</b>：金币与升级已清零，股票持仓也会暂时清空。先点几下金币<b>攒出本金</b>，之后${active.limits.includes('noInvest') ? '本挑战禁止投资，只能靠经营冲刺' : (active.limits.includes('stockPool') ? '只能投资<b>' + chPoolNames() + '</b>，分红与差价都要精挑细选' : '就能<b>正常买卖股票</b>，分红照发并计入挑战进度')}。<br>
         ⛔ 被禁用的升级在商店里会<b>标红提示</b>，别把钱砸进不会生效的项目里。
       </div>
       <button class="mini-btn" id="chExitBtn" style="margin-top:8px;">↩️ 退出挑战（放弃奖励）</button>
@@ -3808,7 +4075,7 @@ function renderChallenges() {
   for (const c of CHALLENGES) {
     const done = !!state.chDone[c.id];
     const isActive = state.challenge === c.id;
-    const limitTxt = (c.limits.map(l => ({ noMilestone: '里程碑失效', noAuto: '禁自动化', weakStart: '倍率×0.1', noCrit: '禁暴击', noOffline: '禁离线', noInvest: '禁投资' }[l])).join('、'));
+    const limitTxt = (c.limits.map(l => ({ noMilestone: '里程碑失效', noAuto: '禁自动化', weakStart: '倍率×0.1', noCrit: '禁暴击', noOffline: '禁离线', noInvest: '禁投资', stockPool: '限选股池' }[l])).join('、'));
     const investTxt = c.limits.includes('noInvest') ? '🚫 禁投资' : '📈 可投资';
     html += `<div class="ch-card${done ? ' done' : ''}${isActive ? ' active' : ''}">
       <div class="ch-ico">${c.ico}</div>
@@ -4009,11 +4276,19 @@ function applyOffline() {
 
 
 function checkAch() {
+  let newly = 0;
   for (const a of ACHIEVEMENTS) {
     if (!state.ach[a.id] && a.cond(state)) {
       state.ach[a.id] = true;
+      newly++;
       addLog(`🏆 达成成就【${a.name}】！全局收益永久 +1.2%`);
     }
+  }
+  // 成就页开着时要立刻看到新解锁的 —— 主循环只调 checkAch() 不调 renderAch()，
+  // 玩家停在成就页时会以为没解锁
+  if (newly) {
+    const t = $('tab-ach');
+    if (t && t.style.display !== 'none') renderAch();
   }
 }
 

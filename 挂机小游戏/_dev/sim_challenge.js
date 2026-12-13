@@ -1,9 +1,16 @@
 /* 金币工厂 —— 挑战可达性测量
  *
- * 目的：挑战里金币与升级全部清零，从零重建，目标值（1e12~1e18）到底够不够得着？
+ * 目的：挑战里金币与升级全部清零、从零重建，目标值到底够不够得着？
  * 方法：以「中期玩家」为起点（永久加成：声望 / 水晶 / 成就 / 里程碑 / 天赋 / 产业线），
  *       进入每个挑战，用理性策略跑 N 秒，测量实际能推进到多少。
  *       挑战目标应当落在「中期玩家可达成区间」内。
+ *
+ * 为什么只模拟点击 + 买升级、不模拟炒股：
+ *   股市收益没有上限（分红按全局倍率放大、差价可无限复投），一个「每 3 秒满仓抄底 /
+ *   高位兑现」的完美择时策略能把 1 小时收益刷到 1e34 —— 那不是可达值，是数值发散。
+ *   因此这里刻意只用「保底路径」（点击 + 回本最短优先买升级）做校准：
+ *   它是任何玩家都能稳定复现的下界，投资带来的额外收益只会让目标更容易。
+ *   换句话说：按本脚本校准的目标，不炒股也能在 1 小时内接近，炒股只会更快。
  *
  * 运行：node _dev/sim_challenge.js [秒数]
  */
@@ -134,7 +141,7 @@ function runChallenge(chId) {
   return out;
 }
 
-const ids = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'];
+const ids = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7'];
 console.log('  挑战 | 限制 | 全局倍率 | 目标 | 实测可达 | 完成度');
 const results = [];
 for (const id of ids) {
@@ -144,10 +151,13 @@ for (const id of ids) {
     ` | ${fmt(r.chTarget).padStart(8)} | ${fmt(r.prog).padStart(8)} | ${(r.ratio * 100).toFixed(1)}%`);
 }
 
-console.log('\n  判定：目标应取「实测可达」的 40%~70%，让玩家努力但不绝望');
+// 完成度 = 实测可达 / 目标。>100% 表示 1 小时内能达标（越高越轻松），<40% 表示基本打不通。
+// 设计基线（v1.9.0 实测）：最容易 134%，最难 42%（「平凡之始」倍率 ×0.1，需要约 2 小时）。
+console.log('\n  判定：1 小时完成度应在 40%~180% —— 低于 40% 接近死局，高于 180% 太轻松');
 for (const r of results) {
-  const suggest = r.prog * 0.5;
   const cur = r.chTarget;
-  const verdict = cur > suggest * 2.5 ? '❌ 目标高得离谱' : (cur < suggest * 0.15 ? '⚠️ 目标过低，没挑战性' : '✅ 量级合理');
-  console.log(`  ${r.chName.padEnd(6)} 当前 ${fmt(cur).padStart(8)} → 建议 ${fmt(suggest).padStart(8)}  ${verdict}`);
+  const pct = r.ratio * 100;
+  const verdict = pct < 40 ? '⚠️ 目标过高（接近死局）' : (pct > 180 ? '⚠️ 目标过低，没挑战性' : '✅ 量级合理');
+  console.log(`  ${r.chName.padEnd(6)} 当前 ${fmt(cur).padStart(8)} → 建议 ${fmt(r.prog * 0.8).padStart(8)}`
+    + `  完成度=${pct.toFixed(1)}%  ${verdict}`);
 }
