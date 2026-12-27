@@ -49,6 +49,42 @@ window.addEventListener('load', function(){
         wide.push((el.tagName+'.'+String(el.className||'')).slice(0,40)+'|l='+Math.round(r.left)+',r='+Math.round(r.right));
     });
     m.wide = wide;
+
+    // —— 行情页也要测 ——
+    // 之前只测商店页，行情大厅（指标块 / 持仓组合面板 / 排序条）从来没被量过，
+    // 于是「指标块被强制 4 列」这类溢出问题一直测不出来。这里补上。
+    var mkt = {};
+    try {
+      w.eval("switchTab('market')");
+      // 造一份有持仓的存档，让持仓组合面板真的有内容
+      w.eval("(function(){ state.money=5e6; state.total=8e6; state.market=null;"
+        + " state.market=ensureMarket(state.market);"
+        + " state.market.prices={ma1:118,ma2:66,ma3:232,ma4:800};"
+        + " state.market.holds={ma1:900,ma2:1500,ma3:400,ma4:0};"
+        + " state.market.cost={ma1:90000,ma2:84000,ma3:100000,ma4:0};"
+        + " state.market.held=2800; renderMarket(); })()");
+      mkt.metric = box('.mkt-metrics .metric');
+      mkt.metricGrid = box('.mkt-metrics');
+      mkt.pfRow = box('.pf-row');
+      mkt.pfHead = box('.pf-head');
+      mkt.sortBar = box('#mktSort');
+      mkt.card = box('.sub-card');
+      mkt.btnRow = box('.sub-card .mbtns');
+      var mktWide = [];
+      d.querySelectorAll('.mkt-metrics,.mkt-metrics .metric,.mkt-portfolio,.pf-row,.pf-head,.pf-note,.mkt-tools,.sort-bar,.sub-card,.sub-card .mbtns,.mo-row,.mo-in').forEach(function(el){
+        var r = el.getBoundingClientRect();
+        if (r.right > de2.clientWidth + 1.5 || r.left < -1.5)
+          mktWide.push((el.tagName+'.'+String(el.className||'')).slice(0,40)+'|l='+Math.round(r.left)+',r='+Math.round(r.right));
+      });
+      mkt.wide = mktWide;
+      mkt.gridCols = (function(){
+        var g = d.querySelector('.mkt-metrics');
+        if (!g) return 0;
+        return getComputedStyle(g).gridTemplateColumns.split(' ').length;
+      })();
+    } catch (e) { mkt.err = String(e && e.message || e); }
+    m.mkt = mkt;
+
     m.errors = (w.__errs||[]).length;
     document.title = 'PROBE::' + JSON.stringify(m);
   }, 700);
@@ -76,7 +112,14 @@ for (const w of WIDTHS) {
   let r; try { r = JSON.parse(m[1].replace(/&quot;/g, '"')); } catch (e) { console.log(`  ${w}px  解析失败`); fail++; continue; }
   const overflow = r.sw > r.cw + 1;
   const wide = r.wide || [];
-  const bad = overflow || wide.length > 0;
+  const mkt = r.mkt || {};
+  const mktWide = mkt.wide || [];
+  // 行情页的指标块在窄屏必须换列
+  // （iframe 宽度与媒体查询宽度一致，这里按视口宽度判定允许的最大列数）
+  const cols = mkt.gridCols || 0;
+  const maxCols = r.cw <= 400 ? 2 : (r.cw <= 900 ? 2 : 4);
+  const colsOk = cols === 0 || cols <= maxCols;
+  const bad = overflow || wide.length > 0 || mktWide.length > 0 || !colsOk;
   if (bad) fail++;
   console.log(
     `  ${String(w).padStart(4)}px | 溢出 ${overflow ? '❌ ' + r.sw + '>' + r.cw : '✅ 无'}` +
@@ -84,7 +127,10 @@ for (const w of WIDTHS) {
     ` | 金币钮 ${r.coin ? r.coin.w + 'px' : '?'}` +
     ` | 商店行 ${r.shopRow ? r.shopRow.w + 'px' : '?'}` +
     ` | 按钮区 ${r.shopBtns ? r.shopBtns.w + 'px' : '?'}` +
-    ` | 标签横滑 ${r.tabOverflow ? '是' : '否'}`
+    ` | 标签横滑 ${r.tabOverflow ? '是' : '否'}` +
+    ` | 行情越界 ${mktWide.length ? '❌ ' + mktWide.slice(0, 2).join(' ') : '✅ 0'}` +
+    ` | 行情指标 ${cols || '?'}列(≤${maxCols}) ${colsOk ? '✅' : '❌'}` +
+    ` | 持仓行 ${mkt.pfRow ? mkt.pfRow.w + 'px' : '—'}`
   );
 }
 console.log(fail ? `\n❌ ${fail} 档存在布局问题` : '\n✅ 全部宽度均无横向溢出与元素越界');

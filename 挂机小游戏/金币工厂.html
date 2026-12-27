@@ -699,6 +699,10 @@
   .mkt-fold .mkt-body .hl { color: var(--red); font-weight: 700; }
   /* 行情指标块：桌面 4 列 1 行；用双类提高特异性，压过 @container 的 .metric-grid{1fr} */
   .metric-grid.mkt-metrics { grid-template-columns: repeat(4, 1fr); }
+  /* 行情指标块必须能在窄屏换列 —— 这条规则写在 @media 之后，
+     曾把手机端的 2 列布局整个盖掉，导致 390px 下第 4 块被裁出屏幕 */
+  @media (max-width: 900px) { .metric-grid.mkt-metrics { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 380px) { .metric-grid.mkt-metrics { grid-template-columns: 1fr; } }
   @media (max-width: 900px) and (min-width: 641px) {
     .layout.market-mode { max-width: 1000px; }
     .layout.market-mode .left { flex: 1.1 1 0; min-width: 300px; }
@@ -748,7 +752,48 @@
   .sub-card .s-price { font-size: 20px; font-weight: 700; color: var(--gold-dark); display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
   .sub-card .sp-c { font-size: 12px; font-weight: 700; }
   .sub-card .mbtns .sb-max { background: var(--blue); }
+  .sub-card .mbtns .sb-half { background: #f0a13a; }
   .sub-card .mbtns .sb-sell { background: #8b93a3; }
+  /* 持仓组合面板：资金分布一眼可见 */
+  .mkt-portfolio {
+    border: 1px solid var(--border); border-left: 3px solid var(--gold);
+    border-radius: 10px; background: var(--panel); padding: 10px 12px; margin-bottom: 10px;
+  }
+  .pf-head { font-size: 13px; font-weight: 700; color: var(--text); display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+  .pf-head .pf-sum { font-size: 11px; font-weight: 400; color: var(--muted); }
+  .pf-head .pf-sum b.up { color: var(--red); }
+  .pf-head .pf-sum b.down { color: var(--green); }
+  .pf-empty { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.6; }
+  .pf-row {
+    display: flex; align-items: center; gap: 7px; font-size: 12px;
+    margin-top: 7px; padding-top: 7px; border-top: 1px dashed var(--border);
+  }
+  .pf-row .pf-nm { flex: 0 0 84px; font-weight: 700; }
+  .pf-row .pf-q { flex: 0 0 66px; text-align: right; color: var(--muted); }
+  .pf-row .pf-bar { flex: 1 1 40px; min-width: 30px; height: 8px; background: #eef0f4; border-radius: 4px; overflow: hidden; }
+  .pf-row .pf-bar i { display: block; height: 100%; border-radius: 4px; }
+  .pf-row .pf-s { flex: 0 0 42px; text-align: right; color: var(--muted); font-size: 11px; }
+  .pf-row .pf-v { flex: 0 0 74px; text-align: right; color: var(--gold-dark); font-weight: 700; }
+  .pf-row .pf-p { flex: 0 0 128px; text-align: right; font-weight: 700; font-size: 11px; }
+  .pf-row .pf-p.up { color: var(--red); }
+  .pf-row .pf-p.down { color: var(--green); }
+  .pf-row .pf-cap { flex: 0 0 58px; text-align: right; font-size: 11px; color: var(--muted); }
+  .pf-note { font-size: 11px; color: var(--muted); margin-top: 9px; padding-top: 7px; border-top: 1px dashed var(--border); line-height: 1.6; }
+  .pf-note b { color: var(--gold-dark); }
+  html[data-theme="dark"] .pf-row .pf-bar { background: #3a4156; }
+  @media (max-width: 700px) {
+    /* 窄屏：名称与股数一行，占比条一行，市值/流通一行，浮盈独占一行 */
+    .pf-row { flex-wrap: wrap; gap: 4px 8px; }
+    .pf-row .pf-nm { flex: 1 1 auto; min-width: 0; }
+    .pf-row .pf-q { flex: 0 0 auto; }
+    .pf-row .pf-bar { flex: 1 1 100%; order: 3; }
+    .pf-row .pf-s { flex: 0 0 auto; order: 4; }
+    .pf-row .pf-v { flex: 1 1 auto; order: 5; text-align: left; }
+    .pf-row .pf-cap { flex: 0 0 auto; order: 6; }
+    .pf-row .pf-p { flex: 1 1 100%; order: 7; text-align: right; }
+    .pf-head { gap: 4px; }
+    .pf-head .pf-sum { flex: 1 1 100%; }
+  }
   .cmp-wrap { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-bottom: 12px; }
   .cmp-row { display: flex; align-items: center; gap: 8px; padding: 7px 10px; font-size: 12px; border-bottom: 1px solid var(--border); }
   .cmp-row:last-child { border-bottom: none; }
@@ -788,7 +833,7 @@
 </style>
 </head>
 <body>
-  <h1>💰 金币工厂<span class="ver">v1.10.0</span></h1>
+  <h1>💰 金币工厂<span class="ver">v1.11.0</span></h1>
   <div class="subtitle">点击赚钱 → 雇人打工 → 躺着数钱 · 产业扩张 · 天赋成长 · 每日任务 · 离线也能赚 · 股票投资</div>
 
   <div class="layout">
@@ -1012,6 +1057,7 @@ const QUESTS = [
   { id: 'q_div',    name: '分红佬', ico: '🧧', desc: '累计获得分红 ¥1,000', target: 1000, stat: 'divQuest' },
   { id: 'q_lset',   name: '挂单族', ico: '⏱', desc: '设置 3 次限价委托', target: 3, stat: 'limitSet' },
   { id: 'q_lexec',  name: '自动成交', ico: '⚡', desc: '限价委托自动成交 2 次', target: 2, stat: 'limitQuest' },
+  { id: 'q_float',  name: '满仓操作', ico: '📦', desc: '把任意一只股票买到流通盘上限', target: 1, stat: 'floatQuest' },
 ];
 
 
@@ -1071,6 +1117,8 @@ const ACHIEVEMENTS = [
   { id: 'a37',name: '全球垄断', cond: s => multLvTotal() >= 12, prog: () => multLvTotal() / 12 },
   { id: 'a38',name: '限价狙击', cond: s => (s.limitQuest || 0) >= 10, prog: s => (s.limitQuest || 0) / 10 },
   { id: 'a39',name: '四线布局', cond: s => marketDistinctHeld() >= 4, prog: () => marketDistinctHeld() / 4 },
+  { id: 'a40',name: '满仓专家', cond: s => (s.floatQuest || 0) >= 3, prog: s => (s.floatQuest || 0) / 3 },
+  { id: 'a41',name: '差价猎手', cond: s => (s.profitQuest || 0) >= 1e6, prog: s => (s.profitQuest || 0) / 1e6 },
 ];
 
 
@@ -1114,11 +1162,14 @@ function chLimitNames() {
 // 价格历史采样点数：原来 60 点 × 每 2 秒 = 2 分钟，太短，撑不起「低买高卖」的判断
 // 提到 240 点（8 分钟），玩家才有足够的高低点参考
 const MKT_HIST_MAX = 240;
+// 流通盘上限（cap）：每股最多能持有多少股 —— 给股市收益设一个天花板。
+// 填满之后资金必须回流到员工/产业线，避免「第四条收入线」反客为主吞掉整个经济系统。
+// 股息率 div 的单位是「当前股价的百分比/秒」，因此回本 = 1/div 秒，与股价高低无关。
 const MARKET_ASSETS = [
-  { id: 'ma1', name: '深空矿业', ico: '🚀', base: 100,  vol: 0.030, div: 0.0022, desc: '波动大、分红高，开采深空陨石矿' },
-  { id: 'ma2', name: '奶茶连锁', ico: '🧋', base: 60,   vol: 0.018, div: 0.0040, desc: '稳健现金牛，回本慢但从不缺席' },
-  { id: 'ma3', name: '蓝天航空', ico: '✈️', base: 240,  vol: 0.026, div: 0.0018, desc: '周期性强，牛市一飞冲天' },
-  { id: 'ma4', name: '坦克工坊', ico: '🛡', base: 800,  vol: 0.042, div: 0.0014, desc: '订单驱动，波动最剧烈' },
+  { id: 'ma1', name: '深空矿业', ico: '🚀', base: 100,  vol: 0.030, div: 0.0110, cap: 3000,  desc: '开采深空陨石矿，分红高、波动也大' },
+  { id: 'ma2', name: '奶茶连锁', ico: '🧋', base: 60,   vol: 0.018, div: 0.0080, cap: 6000,  desc: '稳健现金牛，回本慢但从不缺席' },
+  { id: 'ma3', name: '蓝天航空', ico: '✈️', base: 240,  vol: 0.026, div: 0.0095, cap: 1250,  desc: '周期性强，牛市一飞冲天' },
+  { id: 'ma4', name: '坦克工坊', ico: '🛡', base: 800,  vol: 0.042, div: 0.0160, cap: 375,   desc: '订单驱动，波动最剧烈、分红也最高' },
 ];
 const MKT_BY_ID = {}; MARKET_ASSETS.forEach(a => MKT_BY_ID[a.id] = a);
 
@@ -1129,7 +1180,8 @@ const INCOME_SOURCES = [
   { id: 'event',   name: '🎉 奇遇',  color: '#e5484d' },
   { id: 'quest',   name: '📋 任务',  color: '#2fbf71' },
   { id: 'checkin', name: '📅 签到',  color: '#a855f7' },
-  { id: 'market',  name: '📈 分红',  color: '#06b6d4' },
+  { id: 'div',     name: '📈 分红',  color: '#06b6d4' },
+  { id: 'gain',    name: '💱 差价',  color: '#8b5cf6' },
 ];
 
 function scopedTotal(s) {
@@ -1205,12 +1257,14 @@ const ACH_META = {
   a31: { cat: 'market',   ico: '🏦', desc: '同时持有 50 股以上股票' },
   a32: { cat: 'market',   ico: '🧧', desc: '累计获得分红 ¥10 万' },
   a33: { cat: 'market',   ico: '🐫', desc: '投资累计盈利 ¥10 亿' },
-  a34: { cat: 'wealth',   ico: '🌐', desc: '同时激活全部 7 条收入线' },
+  a34: { cat: 'wealth',   ico: '🌐', desc: '同时激活全部 8 条收入线' },
   a35: { cat: 'market',   ico: '🎯', desc: '在挑战中累计完成 10 笔股票交易' },
   a36: { cat: 'wealth',   ico: '🏢', desc: '产业线累计 3 级（倍率型升级）' },
   a37: { cat: 'wealth',   ico: '🌐', desc: '产业线累计 12 级（倍率型升级）' },
   a38: { cat: 'market',   ico: '🎯', desc: '限价委托自动成交 10 次' },
   a39: { cat: 'market',   ico: '🧺', desc: '同时持有 4 种不同股票' },
+  a40: { cat: 'market',   ico: '📦', desc: '累计 3 次把股票买到流通盘上限' },
+  a41: { cat: 'market',   ico: '💱', desc: '通过低买高卖累计赚取差价 ¥100 万' },
 };
 
 
@@ -1273,6 +1327,7 @@ let state = {
   chTrades: 0,
   limitSet: 0,
   limitQuest: 0,
+  floatQuest: 0,
   rev: 0,
   savedAt: 0,
 };
@@ -1398,7 +1453,7 @@ function mergeState(disk) {
   }
 
   // —— 每日任务计数：取较大者（任务进度不该被另一个标签页清零）——
-  for (const k of ['clickQuest','buyQuest','critQuest','earnQuest','staffQuest','msQuest','tradeQuest','profitQuest','holdQuest','divQuest']) {
+  for (const k of ['clickQuest','buyQuest','critQuest','earnQuest','staffQuest','msQuest','tradeQuest','profitQuest','holdQuest','divQuest','floatQuest']) {
     const dv = Number(disk[k]);
     if (isFinite(dv) && dv >= 0) state[k] = Math.max(Number(state[k]) || 0, dv);
   }
@@ -1418,8 +1473,19 @@ function mergeState(disk) {
   if (dMarket) {
     const mem = ensureMarket(state.market);
     const dsk = ensureMarket(dMarket);
-    const takeDisk = (dsk.held || 0) > (mem.held || 0);
-    const merged = takeDisk ? dsk : mem;
+    // 逐股合并：取双方中该股持股更多的一侧（含对应成本）。
+    // 早先的实现是「整个 market 取一侧」，另一页买的股票会连本带利全部消失。
+    const merged = mem;
+    for (const a of MARKET_ASSETS) {
+      const mh = mem.holds[a.id] || 0;
+      const dh = dsk.holds[a.id] || 0;
+      if (dh > mh) {
+        merged.holds[a.id] = dh;
+        merged.cost[a.id] = dsk.cost[a.id] || 0;
+      }
+    }
+    merged.held = 0;
+    for (const a of MARKET_ASSETS) merged.held += (merged.holds[a.id] || 0);
     merged.trades  = Math.max(mem.trades || 0, dsk.trades || 0);
     merged.wins    = Math.max(mem.wins || 0, dsk.wins || 0);
     merged.profit  = Math.max(mem.profit || 0, dsk.profit || 0);
@@ -1532,6 +1598,8 @@ function ensureMarket(m) {
       od.buy = isFinite(bv) && bv > 0 ? bv : 0;
       od.sell = isFinite(sv) && sv > 0 ? sv : 0;
       od.qty = isFinite(qv) && qv >= 1 ? Math.floor(qv) : 1;
+      od.sellQty = isFinite(Number(od.sellQty)) && od.sellQty >= 1 ? Math.floor(od.sellQty) : 0;
+      od.warn = od.warn ? 1 : 0;
       m.orders[a.id] = od;
     }
     if (!Array.isArray(m.hist[a.id])) m.hist[a.id] = [];
@@ -1572,13 +1640,20 @@ function marketPriceCap(a)   { return a.base * 6; }
 function marketBuyPrice(a)  { return Math.ceil(marketPrice(a)); }
 function marketSellPrice(a) { return Math.floor(marketPrice(a)); }
 // —— 分红：按当前股价的百分比每秒派息（收益率恒定；股价上涨则分红同步变多）
-function marketDivPerShare(a) { return marketPrice(a) * a.div * globalMult(); }
+//
+//    ⚠ 这里刻意【不乘 globalMult】—— 那会让股市形成正反馈环：
+//      分红 → 累计财富 → 声望 → 全局倍率 → 同样的持仓分红暴涨 → 财富再涨…
+//      员工升级靠「每级涨价 25~35%」天然抑制，股票没有这个刹车，
+//      复利叠复利会让整个经济在两小时内发散（实测：3537 次重生、倍率 ×108 万）。
+//    现在分红是**固定收益率**：收益的天花板 = 流通盘上限 × 股息率，是一个有界加值型产出。
+//    股市想要「倍率型」收益，走另一个有上限的通道：分散持仓加成（每种股票 +2% 全局收益）。
+function marketDivPerShare(a) { return marketPrice(a) * a.div; }
 function marketDividend() {
   const m = state.market;
   if (!m) return 0;
   let d = 0;
   for (const a of MARKET_ASSETS) d += (m.holds[a.id] || 0) * marketPrice(a) * a.div;
-  return d * globalMult();
+  return d;
 }
 
 function marketCostBasis(a) {
@@ -1594,16 +1669,24 @@ function mktDoBuy(a, qty) {
   const m = ensureMarket(state.market);
   const cost = marketBuyPrice(a);
   if (!(cost > 0)) return 0;
+  if ((a.cap || Infinity) - (m.holds[a.id] || 0) <= 0) { addLog('📦 ' + a.name + ' 流通盘已满，无法再买入。'); return 0; }
   // 算术求可买股数，绝不用逐股扣款的 while 循环：
   // 余额大时（买满）循环会退化成几十亿次迭代，直接把浏览器卡死
   const want = Math.max(1, Math.floor(qty || 1));
   const affordable = Math.floor(state.money / cost);
-  const n = Math.min(want, affordable);
+  const room = Math.max(0, (a.cap || Infinity) - (m.holds[a.id] || 0));  // 流通盘余量：防止收益无界膨胀
+  const n = Math.min(want, affordable, room);
   if (n <= 0) return 0;
   state.money -= cost * n;
   m.holds[a.id] = (m.holds[a.id] || 0) + n;
   m.cost[a.id] = (m.cost[a.id] || 0) + cost * n;
   m.trades = (m.trades || 0) + 1;
+  // 刚把某只股票买到流通盘上限 → 记一次「满仓」（成就 / 每日任务用）
+  const cap = a.cap || Infinity;
+  if (isFinite(cap) && (m.holds[a.id] || 0) >= cap && room <= n) {
+    state.floatQuest = (state.floatQuest || 0) + 1;
+    addLog('📦 ' + a.name + ' 已买满流通盘（' + fmt(cap) + ' 股上限），后续资金该投去别处了。');
+  }
   state.market = m;
   state.tradeQuest = (state.tradeQuest || 0) + 1;
   if (state.challenge) state.chTrades = (state.chTrades || 0) + 1;
@@ -1627,7 +1710,7 @@ function mktDoSell(a, qty) {
     m.wins = (m.wins || 0) + 1;
     state.profitQuest = (state.profitQuest || 0) + gain;
     state.earnQuest = (state.earnQuest || 0) + gain;
-    addSource('market', gain);
+    addSource('gain', gain);   // 低买高卖的差价 —— 与「分红」分开记账
   }
   m.holds[a.id] = held - n;
   m.cost[a.id] = basisTotal - basis;
@@ -1642,16 +1725,18 @@ function mktDoSell(a, qty) {
 // —— 限价委托：设好价就不用盯着屏幕，行情触价自动成交 ——
 // 买入限价：价格 ≤ 买价时买入指定股数（一次性，成交即撤销）
 // 卖出限价：价格 ≥ 卖价时卖出该股全部持仓（一次性，成交即撤销）
-function setLimitOrder(a, buy, sell, qty) {
+function setLimitOrder(a, buy, sell, qty, sellQty) {
   if (chHas('noInvest')) { addLog('⚠️ 本挑战禁止投资，无法设置限价委托。'); return; }
   if (!chStockAllowed(a)) { addLog('⚠️ 本挑战限选股池，' + a.name + ' 不在池内，无法挂单。'); return; }
   const m = ensureMarket(state.market);
-  const o = m.orders[a.id] || { buy: 0, sell: 0, qty: 1 };
+  const o = m.orders[a.id] || { buy: 0, sell: 0, qty: 1, sellQty: 0 };
   const nb = (isFinite(buy) && buy > 0) ? Math.round(buy) : 0;
   const ns = (isFinite(sell) && sell > 0) ? Math.round(sell) : 0;
   o.buy = nb;
   o.sell = ns;
   o.qty = (isFinite(qty) && qty >= 1) ? Math.floor(qty) : 1;
+  o.sellQty = (isFinite(sellQty) && sellQty >= 1) ? Math.floor(sellQty) : 0;  // 0 = 全部卖出
+  o.warn = 0;
   m.orders[a.id] = o;
   state.market = m;
   if (nb > 0 || ns > 0) {
@@ -1677,22 +1762,31 @@ function mktRunLimitOrders() {
     const price = marketPrice(a);
     if (o.buy > 0 && price <= o.buy) {
       const limit = o.buy;
-      const n = mktDoBuy(a, o.qty || 1);
-      o.buy = 0;   // 一次性委托：成交或失败都撤单，避免每 2 秒反复刷屏
-      fired = true;
-      if (n > 0) {
-        state.limitQuest = (state.limitQuest || 0) + 1;
-        addLog('⏱ 限价买入 ' + a.name + ' ' + n + ' 股 @ ¥' + fmt(price) + '（委托价 ≤ ¥' + fmt(limit) + '）');
-        SFX.buy();
-      } else {
-        addLog('⏱ 限价买入 ' + a.name + ' 失败：余额不足，委托已撤销。');
+      // 余额不足或流通盘已满时**保留委托**，等条件满足再成交 ——
+      // 早先的实现无论如何都执行 o.buy = 0，玩家还没攒够钱的委托直接消失。
+      const room = mktCapRoom(a);
+      if (room <= 0) {
+        if (!o.warn) { o.warn = 1; addLog('⏱ 限价买入 ' + a.name + ' 暂挂：流通盘已满，委托保留待成交。'); }
+        continue;
       }
+      const n = mktDoBuy(a, o.qty || 1);
+      if (n <= 0) {
+        if (!o.warn) { o.warn = 1; addLog('⏱ 限价买入 ' + a.name + ' 暂挂：余额不足，委托保留待成交。'); }
+        continue;
+      }
+      o.buy = 0;
+      o.warn = 0;
+      fired = true;
+      state.limitQuest = (state.limitQuest || 0) + 1;
+      addLog('⏱ 限价买入 ' + a.name + ' ' + n + ' 股 @ ¥' + fmt(price) + '（委托价 ≤ ¥' + fmt(limit) + '）');
+      SFX.buy();
     }
     if (o.sell > 0 && price >= o.sell) {
       const limit = o.sell;
-      const r = mktDoSell(a, 0);
+      const r = mktDoSell(a, (o.sellQty > 0) ? o.sellQty : 0);
       if (r) {
         o.sell = 0;
+        o.warn = 0;
         state.limitQuest = (state.limitQuest || 0) + 1;
         fired = true;
         addLog('⏱ 限价卖出 ' + a.name + ' ' + r.n + ' 股 @ ¥' + fmt(price) + '（委托价 ≥ ¥' + fmt(limit) + '），盈亏 ¥' + fmt(r.gain));
@@ -1726,6 +1820,26 @@ function marketDistinctHeld() {
   let n = 0;
   for (const a of MARKET_ASSETS) if ((m.holds[a.id] || 0) > 0) n++;
   return n;
+}
+// 分散持仓加成：每多持有一种不同股票，全局收益 +2%（最多 4 种 = +8%）。
+// 有了它，"把闲钱分到几只票上"本身就是一种策略，而不是纯流动性浪费。
+const MKT_DIVERSIFY_PER = 0.02;
+function marketDiversifyBonus() {
+  return MKT_DIVERSIFY_PER * marketDistinctHeld();
+}
+// 流通盘余量：还能再买多少股（已满则返回 0）
+function mktCapRoom(a) {
+  const m = ensureMarket(state.market);
+  state.market = m;
+  const cap = a.cap || Infinity;
+  return Math.max(0, cap - (m.holds[a.id] || 0));
+}
+function mktCapUsed(a) {
+  const m = state.market;
+  if (!m) return 0;
+  const cap = a.cap || Infinity;
+  if (!isFinite(cap)) return 0;
+  return Math.min(1, (m.holds[a.id] || 0) / cap);
 }
 
 function marketBuy(a) {
@@ -1791,7 +1905,7 @@ function marketPayDividend(dtSec) {
   state.divQuest = (state.divQuest || 0) + gain;
   m.dividends = (m.dividends || 0) + gain;
   state.market = m;
-  addSource('market', gain);
+  addSource('div', gain);   // 持股分红 —— 与「差价」分开记账
   return gain;
 }
 
@@ -1860,7 +1974,7 @@ function marketBuyMax(a) {
 
 // 智能投资：在买得起的股票里挑收益率最高的一只，买入 10 股
 function marketSmartPick() {
-  const arr = MARKET_ASSETS.filter(a => chStockAllowed(a) && state.money >= marketBuyPrice(a));
+  const arr = MARKET_ASSETS.filter(a => chStockAllowed(a) && mktCapRoom(a) > 0 && state.money >= marketBuyPrice(a));
   if (!arr.length) return null;
   arr.sort((x, y) => y.div - x.div);
   return arr[0];
@@ -1882,6 +1996,24 @@ function updateHoldQuest() {
   for (const a of MARKET_ASSETS) held += (m.holds[a.id] || 0);
   m.held = held;
   if (held > (state.holdQuest || 0)) state.holdQuest = held;
+}
+
+// 卖出一半：分批止盈的核心操作 —— 可以只减仓一半，不必清仓离场
+function marketSellHalf(a) {
+  if (chHas('noInvest')) { addLog('⚠️ 本挑战【' + (CH_BY_ID[state.challenge] ? CH_BY_ID[state.challenge].name : '') + '】禁止投资，无法买卖股票。'); return; }
+  const held = (state.market && state.market.holds && state.market.holds[a.id]) || 0;
+  if (held <= 0) { addLog('📉 你没有持有 ' + a.name); return; }
+  const n = Math.max(1, Math.floor(held / 2));
+  const price = marketPrice(a);
+  const r = mktDoSell(a, n);
+  if (!r) { addLog('📉 卖出失败'); return; }
+  addLog(r.gain >= 0
+    ? '📉 减仓 ' + a.name + ' ' + r.n + ' 股（卖一半），盈利 ¥' + fmt(r.gain)
+    : '📉 减仓 ' + a.name + ' ' + r.n + ' 股（卖一半），亏损 ¥' + fmt(-r.gain));
+  SFX.event();
+  refresh();
+  renderMarket();
+  save();
 }
 
 function marketSellAll() {
@@ -1935,6 +2067,7 @@ function marketCardShell(a) {
       <canvas class="spark" data-spark="${a.id}"></canvas>
       <div class="s-price"><span class="sp-v">¥0</span><span class="sp-c"></span></div>
       <div class="se s-hold">持仓 0 股 ｜ 成本 ¥0 ｜ 盈亏 ¥0（0.0%）</div>
+      <div class="se s-cap">流通盘 0 / 0 股（0%）</div>
       <div class="se s-div">分红 ¥0/秒 ｜ 收益率 0%/秒</div>
       <div class="se s-rate">买入 ¥0 / 卖出 ¥0 ｜ 波动 0% ｜ 回本价 ¥0</div>
       <div class="se s-range">区间 ¥0 ~ ¥0 ｜ 当前位置 50%</div>
@@ -1943,6 +2076,7 @@ function marketCardShell(a) {
         <button class="sb" data-buy="${a.id}">买入1</button>
         <button class="sb" data-buy10="${a.id}">买入10</button>
         <button class="sb sb-max" data-buymax="${a.id}" title="用全部现金尽可能多地买入">买满</button>
+        <button class="sb sb-half" data-sellhalf="${a.id}" title="卖出一半持仓，分批止盈">卖一半</button>
         <button class="sb sb-sell" data-sell="${a.id}">全部卖出</button>
       </div>
       <details class="mkt-ord">
@@ -1951,6 +2085,7 @@ function marketCardShell(a) {
           <label>买 ≤<input class="mo-in" type="number" min="0" step="1" placeholder="不限" data-lobuy="${a.id}"></label>
           <label>股<input class="mo-in" type="number" min="1" step="1" placeholder="1" data-loqty="${a.id}"></label>
           <label>卖 ≥<input class="mo-in" type="number" min="0" step="1" placeholder="不限" data-losell="${a.id}"></label>
+          <label>卖<input class="mo-in" type="number" min="0" step="1" placeholder="全部" data-losellqty="${a.id}"></label>
           <button class="sb sb-max" data-loset="${a.id}">挂单</button>
           <button class="sb sb-sell" data-locancel="${a.id}">撤单</button>
         </div>
@@ -1976,13 +2111,16 @@ function bindMarketEvents(box) {
   box.querySelectorAll('button[data-sell]').forEach(b => {
     b.onclick = () => { const a = MKT_BY_ID[b.dataset.sell]; if (a) marketSell(a); };
   });
+  box.querySelectorAll('button[data-sellhalf]').forEach(b => {
+    b.onclick = () => { const a = MKT_BY_ID[b.dataset.sellhalf]; if (a) marketSellHalf(a); };
+  });
   box.querySelectorAll('button[data-loset]').forEach(b => {
     b.onclick = () => {
       const a = MKT_BY_ID[b.dataset.loset];
       if (!a) return;
       const card = mktUI.cards[a.id];
       const rv = (el) => { const v = el ? parseFloat(el.value) : 0; return isFinite(v) ? v : 0; };
-      setLimitOrder(a, rv(card && card.ordBuy), rv(card && card.ordSell), rv(card && card.ordQty) || 1);
+      setLimitOrder(a, rv(card && card.ordBuy), rv(card && card.ordSell), rv(card && card.ordQty) || 1, rv(card && card.ordSellQty));
     };
   });
   box.querySelectorAll('button[data-locancel]').forEach(b => {
@@ -2026,6 +2164,8 @@ function renderMarket(force) {
     <div class="sort-bar" id="mktSort">${marketSortBarHTML()}</div>
   </div>
 
+  <div class="mkt-portfolio" id="mktPortfolio"></div>
+
   <div class="sub-grid" id="mktGrid">${list.map(marketCardShell).join('')}</div>
 
   <details class="mkt-fold" id="mktIntro" style="margin-top:10px;">
@@ -2034,7 +2174,10 @@ function renderMarket(force) {
     把你赚到的钱投进<b>股票市场</b>：低价买入、高价卖出，<span class="hl">赚到的差价会算进「累计财富」</span>（所以能推里程碑、换声望）。<br>
     持有的股票每秒都会<b>按当前股价派发分红</b>（收益率见每张卡片），分红同样计入累计财富——这是<span class="hl">不靠点击的第四条收入线</span>。<br>
     ⚠️ 股价会随机波动，<span class="hl">高买低卖会亏钱</span>；买卖存在价差（买入价高于卖出价）。<br>
-    📈 <span class="hl">挑战期间照常可以投资</span>，分红与卖出差价都计入挑战进度——只有「无股之徒」挑战例外。
+    📈 <span class="hl">挑战期间照常可以投资</span>，分红与卖出差价都计入挑战进度——只有「无股之徒」挑战例外。<br>
+    📦 每支股票都有<span class="hl">流通盘上限</span>，买到上限后该股不能再买——股市收益因此有天花板，闲钱填满后请转向员工与产业线。<br>
+    📉 分红是<span class="hl">固定收益率</span>，不随全局倍率膨胀；股市的<span class="hl">倍率型</span>收益来自「分散持仓加成」（每种 +2%，最多 +8%）。<br>
+    🌈 <span class="hl">分散持仓加成</span>：每多持有一种不同股票，全局收益 +2%（最多 4 种 +8%）。
     </div>
   </details>
 
@@ -2053,6 +2196,7 @@ function renderMarket(force) {
         price: el.querySelector('.sp-v'),
         chg: el.querySelector('.sp-c'),
         hold: el.querySelector('.s-hold'),
+        cap: el.querySelector('.s-cap'),
         div: el.querySelector('.s-div'),
         rate: el.querySelector('.s-rate'),
         range: el.querySelector('.s-range'),
@@ -2060,11 +2204,13 @@ function renderMarket(force) {
         ordBuy: el.querySelector('[data-lobuy]'),
         ordQty: el.querySelector('[data-loqty]'),
         ordSell: el.querySelector('[data-losell]'),
+        ordSellQty: el.querySelector('[data-losellqty]'),
         badge: el.querySelector('.s-badge'),
         buy1: el.querySelector('[data-buy]'),
         buy10: el.querySelector('[data-buy10]'),
         buyMax: el.querySelector('[data-buymax]'),
         sell: el.querySelector('[data-sell]'),
+        sellHalf: el.querySelector('[data-sellhalf]'),
         canvas: el.querySelector('[data-spark]'),
       };
     }
@@ -2075,6 +2221,54 @@ function renderMarket(force) {
   }
 
   updateMarketValues(list);
+}
+
+// 持仓组合总览：资金压在哪种股票上、各占多少、浮盈还是浮亏。
+// 探针实测此前完全没有这个视图，玩家无法一眼看出自己的仓位结构。
+function renderPortfolio() {
+  const box = $('mktPortfolio');
+  if (!box) return;
+  const m = ensureMarket(state.market);
+  state.market = m;
+  const totalVal = marketValue();
+  const totalCost = MARKET_ASSETS.reduce((acc, a) => acc + (m.cost[a.id] || 0), 0);
+  const held = MARKET_ASSETS.filter(a => (m.holds[a.id] || 0) > 0);
+  const distinct = held.length;
+  const bonus = marketDiversifyBonus();
+
+  if (!held.length) {
+    box.innerHTML = `<div class="pf-head">🧺 持仓组合</div>
+      <div class="pf-empty">还没有持仓 —— 买入后这里会显示你的仓位分布、成本与浮动盈亏。</div>`;
+    return;
+  }
+
+  let rows = '';
+  for (const a of MARKET_ASSETS) {
+    const n = m.holds[a.id] || 0;
+    if (n <= 0) continue;
+    const basis = m.cost[a.id] || 0;
+    const val = n * marketPrice(a);
+    const pnl = val - basis;
+    const pnlPct = basis > 0 ? (pnl / basis * 100) : 0;
+    const share = totalVal > 0 ? (val / totalVal * 100) : 0;
+    const cap = a.cap || 0;
+    const used = cap > 0 ? Math.min(100, Math.round(n / cap * 100)) : 0;
+    rows += `<div class="pf-row">
+      <span class="pf-nm">${a.ico} ${a.name}</span>
+      <span class="pf-q">${fmt(n)} 股</span>
+      <span class="pf-bar"><i style="width:${share.toFixed(1)}%;background:${a.div >= 0.01 ? 'var(--gold)' : 'var(--blue)'}"></i></span>
+      <span class="pf-s">${share.toFixed(1)}%</span>
+      <span class="pf-v">¥${fmt(val)}</span>
+      <span class="pf-p ${pnl >= 0 ? 'up' : 'down'}">${pnl >= 0 ? '+' : ''}¥${fmt(pnl)}（${pnlPct >= 0 ? '+' : ''}${pnlPct.toFixed(1)}%）</span>
+      <span class="pf-cap">流通 ${cap ? used + '%' : '—'}</span>
+    </div>`;
+  }
+  const totalPnl = totalVal - totalCost;
+  box.innerHTML = `<div class="pf-head">🧺 持仓组合
+      <span class="pf-sum">${distinct} 种 · 市值 ¥${fmt(totalVal)} · 成本 ¥${fmt(totalCost)} ·
+      <b class="${totalPnl >= 0 ? 'up' : 'down'}">${totalPnl >= 0 ? '+' : ''}¥${fmt(totalPnl)}</b></span></div>
+    ${rows}
+    <div class="pf-note">🌈 分散持仓加成：每多持一种不同股票，全局收益 +2%（当前 ${distinct} 种 = <b>+${(bonus * 100).toFixed(0)}%</b>）</div>`;
 }
 
 function updateMarketValues(list) {
@@ -2088,6 +2282,8 @@ function updateMarketValues(list) {
     pnlEl.textContent = '¥' + fmt(m.profit);
     pnlEl.style.color = (m.profit >= 0 ? 'var(--green)' : 'var(--red)');
   }
+
+  renderPortfolio();
 
   const sellAllBtn = document.getElementById('sellAllBtn');
   if (sellAllBtn) sellAllBtn.disabled = (m.held <= 0 || chHas('noInvest'));
@@ -2118,7 +2314,18 @@ function updateMarketValues(list) {
       c.chg.textContent = (chg >= 0 ? '▲ ' : '▼ ') + Math.abs(chg).toFixed(2) + '%';
       c.chg.style.color = chg >= 0 ? 'var(--red)' : 'var(--green)';
     }
-    if (c.hold) c.hold.textContent = `持仓 ${held} 股 ｜ 成本 ¥${fmt(basis)} ｜ 盈亏 ¥${fmt(profit)}（${pnlPct >= 0 ? '+' : ''}${pnlPct.toFixed(1)}%）`;
+    if (c.hold) c.hold.textContent = `持仓 ${fmt(held)} 股 ｜ 成本 ¥${fmt(basis)} ｜ 盈亏 ¥${fmt(profit)}（${pnlPct >= 0 ? '+' : ''}${pnlPct.toFixed(1)}%）`;
+    if (c.cap) {
+      const cap = a.cap || 0;
+      if (cap > 0) {
+        const usedPct = Math.min(100, held / cap * 100);
+        c.cap.textContent = `流通盘 ${fmt(held)} / ${fmt(cap)} 股（${usedPct.toFixed(0)}%）`;
+        c.cap.style.color = usedPct >= 100 ? 'var(--red)' : (usedPct >= 80 ? 'var(--gold-dark)' : 'var(--muted)');
+      } else {
+        c.cap.textContent = '流通盘 无上限';
+        c.cap.style.color = 'var(--muted)';
+      }
+    }
     if (c.div) c.div.textContent = `分红 ¥${fmt(held * marketDivPerShare(a))}/秒 ｜ 收益率 ${(a.div * 100).toFixed(2)}%/秒`;
     if (c.rate) c.rate.textContent = `买入 ¥${fmt(buyP)} / 卖出 ¥${fmt(sellP)} ｜ 波动 ${(a.vol * 100).toFixed(1)}% ｜ 回本价 ¥${fmt(held > 0 ? basis / held : buyP)}`;
     const rg = marketRange(a);
@@ -2131,7 +2338,7 @@ function updateMarketValues(list) {
     const od = (m.orders && m.orders[a.id]) || { buy: 0, sell: 0, qty: 1 };
     if (c.order) {
       c.order.textContent = (od.buy > 0 || od.sell > 0)
-        ? '⏱ 委托中：' + (od.buy > 0 ? '买 ≤ ¥' + fmt(od.buy) + '（' + od.qty + ' 股）' : '') + (od.buy > 0 && od.sell > 0 ? ' ｜ ' : '') + (od.sell > 0 ? '卖 ≥ ¥' + fmt(od.sell) : '')
+        ? '⏱ 委托中：' + (od.buy > 0 ? '买 ≤ ¥' + fmt(od.buy) + '（' + od.qty + ' 股）' : '') + (od.buy > 0 && od.sell > 0 ? ' ｜ ' : '') + (od.sell > 0 ? '卖 ≥ ¥' + fmt(od.sell) + (od.sellQty > 0 ? '（' + od.sellQty + ' 股）' : '（全部）') : '')
         : '⏱ 未设限价委托';
       c.order.style.color = (od.buy > 0 || od.sell > 0) ? 'var(--blue)' : 'var(--muted)';
     }
@@ -2139,20 +2346,26 @@ function updateMarketValues(list) {
     if (c.ordBuy && document.activeElement !== c.ordBuy) c.ordBuy.value = od.buy > 0 ? String(Math.round(od.buy)) : '';
     if (c.ordSell && document.activeElement !== c.ordSell) c.ordSell.value = od.sell > 0 ? String(Math.round(od.sell)) : '';
     if (c.ordQty && document.activeElement !== c.ordQty) c.ordQty.value = String(od.qty || 1);
+    if (c.ordSellQty && document.activeElement !== c.ordSellQty) c.ordSellQty.value = od.sellQty > 0 ? String(Math.round(od.sellQty)) : '';
 
     const noInvest = chHas('noInvest');
     const noMoney = state.money < buyP;
     const noPool = !chStockAllowed(a);
-    if (c.buy1)   c.buy1.disabled   = (noInvest || noMoney || noPool);
-    if (c.buy10)  c.buy10.disabled  = (noInvest || state.money < buyP * 10 || noPool);
-    if (c.buyMax) c.buyMax.disabled = (noInvest || noMoney || noPool);
+    const noRoom = mktCapRoom(a) <= 0;   // 流通盘已满
+    if (c.buy1)   c.buy1.disabled   = (noInvest || noMoney || noPool || noRoom);
+    if (c.buy10)  c.buy10.disabled  = (noInvest || state.money < buyP * 10 || noPool || noRoom);
+    if (c.buyMax) c.buyMax.disabled = (noInvest || noMoney || noPool || noRoom);
     if (c.sell)   c.sell.disabled   = (held <= 0 || noInvest);
+    if (c.sellHalf) c.sellHalf.disabled = (held <= 0 || noInvest);
     // 按钮禁用时说明原因，避免玩家误以为「投资功能坏了」
-    const tip = noInvest ? '本挑战禁止投资' : (noPool ? '本挑战限选股池，不含该股' : (noMoney ? '余额不足，先去赚点钱' : '点击购买'));
+    const tip = noInvest ? '本挑战禁止投资' : (noPool ? '本挑战限选股池，不含该股'
+      : (noRoom ? '该股流通盘已满，资金请投去别处'
+      : (noMoney ? '余额不足，先去赚点钱' : '点击购买')));
     if (c.buy1)   c.buy1.title   = tip;
-    if (c.buy10)  c.buy10.title  = noInvest ? tip : (state.money < buyP * 10 ? '余额不足' : '一次买 10 股');
-    if (c.buyMax) c.buyMax.title = noInvest ? tip : (noMoney ? '余额不足，先去赚点钱' : '用全部现金尽可能多地买入');
+    if (c.buy10)  c.buy10.title  = noInvest ? tip : (noRoom ? tip : (state.money < buyP * 10 ? '余额不足' : '一次买 10 股'));
+    if (c.buyMax) c.buyMax.title = noInvest ? tip : (noRoom ? tip : (noMoney ? '余额不足，先去赚点钱' : '用全部现金尽可能多地买入'));
     if (c.sell)   c.sell.title   = noInvest ? tip : (held <= 0 ? '当前没有持仓' : '卖出全部持仓');
+    if (c.sellHalf) c.sellHalf.title = noInvest ? tip : (held <= 0 ? '当前没有持仓' : '卖出一半持仓（分批止盈）');
     if (c.badge) {
       c.badge.textContent = held > 0 ? '持仓中' : '';
       c.badge.style.display = held > 0 ? '' : 'none';
@@ -2166,9 +2379,12 @@ function updateMarketValues(list) {
     foot.innerHTML = `<span class="ti">💡 投资心得</span>
     ① 股价围绕基准价<b>随机波动</b>，不保证上涨——<b>低买高卖</b>才赚钱，追高会被套。<br>
     ② 每张卡片上的<b>收益率</b>是「每秒按当前股价派息的百分比」：收益率越高、派息越多，但波动率也决定了你拿不拿得住。<br>
-    ③ 分红随你的<b>全局倍率</b>一起放大——所以越到后期，股票越像一台印钞机。<br>
+    ③ 分红是<b>固定收益率</b>，不吃全局倍率——所以股市收益有明确的天花板（买满流通盘就是上限），不会把整个经济带偏。<br>
+    ③' 想要<b>倍率型</b>的股市收益，用<b>分散持仓</b>：每多持一种不同股票，全局收益 +2%（最多 4 种 +8%）。<br>
     ④ 买卖存在<b>价差</b>：买入价向上取整、卖出价向下取整，同价一买一卖必然小亏。<br>
-    ⑤ 交易次数 ${m.trades} 次 ｜ 盈利卖出 ${m.wins} 次 ｜ 累计盈亏 ¥${fmt(m.profit)} ｜ 累计分红 ¥${fmt(m.dividends || 0)}。`;
+    ⑤ 交易次数 ${m.trades} 次 ｜ 盈利卖出 ${m.wins} 次 ｜ 累计盈亏 ¥${fmt(m.profit)} ｜ 累计分红 ¥${fmt(m.dividends || 0)}。<br>
+    ⑤' 当前每秒分红 ¥${fmt(marketDividend())}（固定收益率，不吃全局倍率）。<br>
+    ⑥ 持有多种不同股票可享<span class="hl">分散持仓加成</span>（每种 +2% 全局收益），比死磕一只更划算。`;
   }
 }
 
@@ -2260,7 +2476,8 @@ function globalMult() {
   const pkMult = perkMult();
   const sage = sageMult();
   const chain = multBonus();
-  let m = prestigeMult * achMult * msMult * pkMult * sage * chain;
+  const diversify = 1 + marketDiversifyBonus();
+  let m = prestigeMult * achMult * msMult * pkMult * sage * chain * diversify;
   if (state.challengeMult && state.challengeMult > 1) m *= state.challengeMult;
   if (chHas('weakStart')) m *= 0.1;
   return m;
@@ -2504,7 +2721,7 @@ function renderAch() {
   const doneCount = ACHIEVEMENTS.filter(a => state.ach[a.id]).length;
   const tip = document.createElement('div');
   tip.className = 'info-box';
-  tip.innerHTML = `<span class="ti">🏆 成就图鉴给你什么？</span>每达成一个成就，全局收益永久 <span class="hl">+1.2%</span>（${ACHIEVEMENTS.length} 个全拿 = +${(0.012 * ACHIEVEMENTS.length * 100).toFixed(1)}%）。成就覆盖「点击 / 经营 / 暴击 / 财富 / 团队 / 离线 / 重生 / 奇遇 / 天赋」九大玩法，是顺手就能拿的长期加成——玩到后期，把成就刷满是性价比最高的操作之一。<div class="ach-total">已解锁 <b>${doneCount}</b> / ${ACHIEVEMENTS.length}　全局加成 +${(0.012 * doneCount * 100).toFixed(1)}%</div>`;
+  tip.innerHTML = `<span class="ti">🏆 成就图鉴给你什么？</span>每达成一个成就，全局收益永久 <span class="hl">+1.2%</span>（${ACHIEVEMENTS.length} 个全拿 = +${(0.012 * ACHIEVEMENTS.length * 100).toFixed(1)}%）。成就覆盖「点击 / 经营 / 暴击 / 财富 / 团队 / 离线 / 重生 / 奇遇 / 天赋 / 投资」十大玩法，是顺手就能拿的长期加成——玩到后期，把成就刷满是性价比最高的操作之一。<div class="ach-total">已解锁 <b>${doneCount}</b> / ${ACHIEVEMENTS.length}　全局加成 +${(0.012 * doneCount * 100).toFixed(1)}%</div>`;
   list.appendChild(tip);
   for (const cat of ACH_CATS) {
     const items = ACHIEVEMENTS.filter(a => ACH_META[a.id] && ACH_META[a.id].cat === cat.id);
@@ -2640,6 +2857,7 @@ function todayQuests() {
   state.divQuest = 0;
   state.limitSet = 0;
   state.limitQuest = 0;
+  state.floatQuest = 0;
   const seed = questSeed();
   const pool = QUESTS.slice();
   const picked = [];
@@ -2664,6 +2882,7 @@ function questProgress(q) {
     case 'divQuest': return state.divQuest || 0;
     case 'limitSet': return state.limitSet || 0;
     case 'limitQuest': return state.limitQuest || 0;
+    case 'floatQuest': return state.floatQuest || 0;
     default: return 0;
   }
 }
@@ -2672,7 +2891,7 @@ function questReward(q) {
   const base = Math.max(incomePerSec() * 30, 1000);
   const scale = { clickQuest: 0.6, buyQuest: 1.0, critQuest: 0.8, earnQuest: 1.2, staffQuest: 1.0, msQuest: 1.5,
                  tradeQuest: 1.1, profitQuest: 1.3, holdQuest: 1.0, divQuest: 1.2,
-                 limitSet: 1.0, limitQuest: 1.4 }[q.stat] || 1;
+                 limitSet: 1.0, limitQuest: 1.4, floatQuest: 1.5 }[q.stat] || 1;
   return Math.floor(base * scale * perkQuestMult());
 }
 function questDone(q) { return questProgress(q) >= q.target; }
@@ -2824,6 +3043,7 @@ function renderStats() {
     <div class="metric"><div class="v">+${Math.round(milestoneBonus() * 100)}%</div><div class="k">里程碑（${msDone}/${MILESTONES.length}）</div></div>
     <div class="metric"><div class="v">+${Math.round((perkMult() - 1) * 100)}%</div><div class="k">天赋·生财有道（Lv.${perkLv('pk_money')}）</div></div>
     <div class="metric"><div class="v">+${Math.round((multBonus() - 1) * 100)}%</div><div class="k">产业线（Lv.${multLvTotal()}）</div></div>
+    <div class="metric"><div class="v">+${Math.round(marketDiversifyBonus() * 100)}%</div><div class="k">分散持仓（${marketDistinctHeld()} 种股票）</div></div>
     <div class="metric"><div class="v">+${Math.round((sageMult() - 1) * 100)}%</div><div class="k">🔮 贤者水晶（${state.crystals || 0} 颗）</div></div>
     <div class="metric total"><div class="v">+${Math.round((globalMult() - 1) * 100)}%</div><div class="k">合计全局加成（×${globalMult().toFixed(2)}）</div></div>
     </div>`;
@@ -2873,14 +3093,16 @@ function renderStats() {
     按你的<span class="hl">历史累计财富</span>（重生不清零）永久解锁，提供全局收益加成。预设 <b>${MILESTONES.length}</b> 档（到「无量首富」约 1e30），之后进入<span class="hl">无限层</span>：累计财富每翻 10 倍再 +2%，<span class="hl">永无止境</span>。只要你还在赚，加成就在涨——这就是后期最稳的长期目标之一。
   </div>`;
 
-  html += `<div class="sec-title" style="margin-top:16px;">💹 升级性价比（回本时间越短越划算）</div>`;  const rows = UPGRADES.filter(u => u.type === 'auto' || u.type === 'click' || u.type === 'mult')
+  // 回本时间有「秒」（被动/倍率）与「次点击」两种单位，不可直接混排 ——
+  // 拆成两张表，各自按本表单位排序，否则排行结果没有可比性。
+  const secRows = UPGRADES.filter(u => u.type === 'auto' || u.type === 'mult')
     .map(u => ({ u, pb: paybackOf(u) }))
     .sort((a, b) => a.pb - b.pb);
-  const best = rows.length ? rows[0].pb : Infinity;
-  for (const r of rows) {
-    const isAuto = r.u.type === 'auto';
+  const best = secRows.length ? secRows[0].pb : Infinity;
+  html += `<div class="sec-title" style="margin-top:16px;">💹 升级性价比 · 被动与倍率（按回本秒数）</div>`;
+  for (const r of secRows) {
     const isMult = r.u.type === 'mult';
-    const txt = isAuto ? fmtPayback(r.pb) : (isMult ? fmtPayback(r.pb) : `${Math.ceil(r.pb)} 次点击`);
+    const txt = fmtPayback(r.pb);
     const cls = r.pb === best ? ' best' : '';
     const fastCls = r.pb <= 60 ? ' fast' : (r.pb > 3600 ? ' slow' : '');
     const label = isMult ? ` <span style="color:var(--gold-dark);font-size:11px">倍率</span>` : '';
@@ -2888,6 +3110,18 @@ function renderStats() {
       <span class="rn">${r.u.name}${label} <span style="color:var(--blue);font-size:11px">Lv.${state.owned[r.u.id] || 0}</span></span>
       <span class="rb">¥${fmt(cost(r.u))}</span>
       <span class="rt${fastCls}">回本 ${txt}</span></div>`;
+  }
+  const clickRows = UPGRADES.filter(u => u.type === 'click')
+    .map(u => ({ u, pb: paybackOf(u) }))
+    .sort((a, b) => a.pb - b.pb);
+  const bestClick = clickRows.length ? clickRows[0].pb : Infinity;
+  html += `<div class="sec-title" style="margin-top:12px;">🖱️ 点击升级性价比（按回本次数，单位与上表不同）</div>`;
+  for (const r of clickRows) {
+    const cls = r.pb === bestClick ? ' best' : '';
+    html += `<div class="roi-row${cls}">
+      <span class="rn">${r.u.name} <span style="color:var(--blue);font-size:11px">Lv.${state.owned[r.u.id] || 0}</span></span>
+      <span class="rb">¥${fmt(cost(r.u))}</span>
+      <span class="rt">回本 ${Math.ceil(r.pb)} 次点击</span></div>`;
   }
   for (const u of UPGRADES.filter(x => x.type === 'crit' || x.type === 'offline')) {
     const n = state.owned[u.id] || 0;
@@ -3003,7 +3237,7 @@ function renderIncomeSources() {
     这里把<b>累计财富</b>按来源拆开：点击、员工被动收入、离线结算、幸运事件、每日任务、签到、股票分红。
     <b>来源越多元</b>，说明你的商业帝国越健康——单靠一条腿走路（尤其只靠点击）会走得很慢。<br>
     「今日 vs 昨日」按天对比，帮你发现哪条收入线正在萎缩；<b>近 7 日趋势</b>看整体节奏。<br>
-    已激活 <b>${incomeSourcesCount()}</b> / ${INCOME_SOURCES.length} 条收入线（成就「财源广进」需要 ≥ 4 条，「八线全开」需要全部 7 条）。
+    已激活 <b>${incomeSourcesCount()}</b> / ${INCOME_SOURCES.length} 条收入线（成就「财源广进」需要 ≥ 4 条，「八线全开」需要全部 ${INCOME_SOURCES.length} 条）。
   </div>`;
   return html;
 }
@@ -3249,7 +3483,10 @@ function renderSettings() {
   const note = document.createElement('div');
   note.className = 'note-box';
   note.innerHTML = `
-    <b>金币工厂 v1.5.0</b> ｜ 单文件网页游戏，双击即玩<br>
+    <b>金币工厂 v1.11.0</b> ｜ 单文件网页游戏，双击即玩<br>
+    <span class="v">📦 流通盘上限</span><b>【新增】</b>每支股票有流通盘上限，股市收益不再无限膨胀，闲钱该往哪投由你决定<br>
+    <span class="v">🌈 分散持仓</span><b>【新增】</b>每多持一种不同股票，全局收益 +2%（最多 +8%），别把闲钱全押一只<br>
+    <span class="v">💱 差价分账</span><b>【新增】</b>收入来源拆解把「分红」与「低买高卖差价」分开记账，收益结构更清楚<br>
     <span class="v">📈 行情大厅</span><b>【新增】</b>把赚到的钱投进股票市场，低买高卖赚差价，持股坐享每秒分红——第四条收入线<br>
     <span class="v">🔀 收入拆解</span><b>【新增】</b>数据页新增收入来源拆解，一眼看清钱是从点击、员工、离线还是投资来的<br>
     <span class="v">🔮 贤者水晶</span><b>【新增】</b>重生结晶出的二级货币，提供 √(数量) 永久全局加成，永不封顶——后期最强的长期目标<br>
@@ -3380,7 +3617,9 @@ function sellRefund(u) {
   const n = state.owned[u.id] || 0;
   if (n <= 0) return 0;
   const g = Math.max(1.0001, u.growth * perkGrowth());
-  const paid = Math.floor(u.baseCost * Math.pow(g, n - 1));
+  // 必须与 cost() 同口径：cost() 里还乘了 perkDiscount()（批量议价），
+  // 这里漏乘会让打折天赋下的返还比例高达 78.8%，与"返还 60%"的承诺不符。
+  const paid = Math.floor(u.baseCost * Math.pow(g, n - 1) * perkDiscount());
   return Math.floor(paid * 0.6);
 }
 function sellOne(u) {
@@ -3467,6 +3706,7 @@ function switchTab(name) {
   for (const n of ['shop','market','ach','prestige','checkin','stats','quest','perk','settings','challenge']) {
     const el = $('tab-' + n); if (el) el.style.display = n === name ? '' : 'none';
   }
+  if (name === 'ach') renderAch();
   if (name === 'prestige') renderPrestige();
   if (name === 'checkin') renderCheckin();
   if (name === 'stats') renderStats();
@@ -3620,7 +3860,7 @@ function ensureFields(s) {
   if (!s.chDone || typeof s.chDone !== 'object' || Array.isArray(s.chDone)) s.chDone = {};
   if (typeof s.challengeMult !== 'number' || !isFinite(s.challengeMult) || s.challengeMult < 1) s.challengeMult = 1;
   if (s._chBackup !== null && (typeof s._chBackup !== 'object' || !s._chBackup || Array.isArray(s._chBackup))) s._chBackup = null;
-  for (const k of ['clickQuest','buyQuest','critQuest','earnQuest','staffQuest','msQuest','tradeQuest','profitQuest','holdQuest','divQuest','chTrades','limitSet','limitQuest','lifeClicks','lifeBuys','lifeStaff']) {
+  for (const k of ['clickQuest','buyQuest','critQuest','earnQuest','staffQuest','msQuest','tradeQuest','profitQuest','holdQuest','divQuest','chTrades','limitSet','limitQuest','floatQuest','lifeClicks','lifeBuys','lifeStaff']) {
     if (typeof s[k] !== 'number' || !isFinite(s[k]) || s[k] < 0) s[k] = 0;
   }
   for (const k of ['money','total','crits','offlineBest','prestige','events']) {
@@ -3637,6 +3877,12 @@ function ensureFields(s) {
     else s.perks[id] = Math.floor(v);
   }
   if (!s.src || typeof s.src !== 'object' || Array.isArray(s.src)) s.src = {};
+  // 旧存档把分红与差价都记在 'market' 一条里，v1.11.0 拆成 'div' / 'gain'。
+  // 无法还原历史拆分比例，旧值整体归入 'div'（分红是持续性的，占比更高）。
+  if (s.src.market !== undefined && s.src.div === undefined && s.src.gain === undefined) {
+    s.src.div = Number(s.src.market) || 0;
+    delete s.src.market;
+  }
   for (const k in s.src) {
     const v = Number(s.src[k]);
     if (!isFinite(v) || v < 0) s.src[k] = 0;
@@ -3645,6 +3891,10 @@ function ensureFields(s) {
   for (const dk in s.srcDays) {
     const dd = s.srcDays[dk];
     if (!dd || typeof dd !== 'object' || Array.isArray(dd)) { delete s.srcDays[dk]; continue; }
+    if (dd.market !== undefined && dd.div === undefined && dd.gain === undefined) {
+      dd.div = Number(dd.market) || 0;
+      delete dd.market;
+    }
     for (const id in dd) {
       const v = Number(dd[id]);
       if (!isFinite(v) || v < 0) dd[id] = 0;
@@ -3672,7 +3922,7 @@ function defaultState() {
     chDone: {}, challengeMult: 1, _chBackup: null,
     market: null, src: {}, srcDays: {},
     tradeQuest: 0, profitQuest: 0, holdQuest: 0, divQuest: 0, chTrades: 0,
-    limitSet: 0, limitQuest: 0,
+    limitSet: 0, limitQuest: 0, floatQuest: 0,
     rev: 0, savedAt: 0
   };
 }
@@ -3772,6 +4022,7 @@ function renderPrestige() {
     <div class="own">里程碑加成：<b style="color:var(--gold-dark)">+${Math.round(milestoneBonus() * 100)}%</b>（${MILESTONES.filter(m => scopedTotal() >= m.th).length}/${MILESTONES.length} 档 · 超档后每 10× 再 +2%，永无止境）</div>
     <div class="own">天赋加成：<b style="color:var(--gold-dark)">+${Math.round((perkMult() - 1) * 100)}%</b>（生财有道 Lv.${perkLv('pk_money')} · 共 ${Object.values(state.perks || {}).reduce((a, b) => a + b, 0)} 级）</div>
     <div class="own">产业线加成：<b style="color:var(--gold-dark)">+${Math.round((multBonus() - 1) * 100)}%</b>（连锁加盟 / 产业集团 / 资本帝国 / 全球垄断 —— 倍率型升级，让财富曲线指数化）</div>
+    <div class="own">分散持仓加成：<b style="color:var(--gold-dark)">+${Math.round(marketDiversifyBonus() * 100)}%</b>（每持一种不同股票 +2%，当前 ${marketDistinctHeld()} 种）</div>
     <div class="own">全局总加成：<b style="color:var(--gold-dark)">+${Math.round((globalMult() - 1) * 100)}%</b></div>
     <div class="own">可用天赋点：<b style="color:var(--gold-dark)">${state.perkPoints || 0} 🌟</b>（去「🌟 天赋」页使用）</div>
     <div class="own">累计财富可换声望：<b>${avail}</b> 点（需累计 ≥ 100 万${state.challenge ? ' · 挑战期间以挑战前累计额计算' : ''}）</div>
@@ -4255,11 +4506,14 @@ function applyOffline() {
     const mk = ensureMarket(state.market);
     mk.dividends = (mk.dividends || 0) + divGain;
     state.market = mk;
+    addSource('div', divGain);
   }
   // 离线收入必须计入「收入来源拆解」——此前完全漏记，导致离线来源永远是 0
   if (gain > 0) addSource('offline', gain);
   if (divGain > 0) addSource('market', divGain);
-  if (gain > state.offlineBest) state.offlineBest = gain;
+  // 成就 a9 是「单次离线收益」，必须把分红也算进去，
+  // 否则纯靠持股离线躺赚的玩家永远拿不到这个成就。
+  if (all > state.offlineBest) state.offlineBest = all;
 
   const h = Math.floor(elapsed / 3600);
   const m = Math.floor((elapsed % 3600) / 60);
@@ -4297,7 +4551,9 @@ function refresh() {
   checkMilestones();
   renderMoney();
   updateShopState();
-  renderAch();
+  // 成就页有 39 张卡片，每次点击都全量重建纯属浪费 —— 只在成就页可见时才重绘
+  const achTab = $('tab-ach');
+  if (achTab && achTab.style.display !== 'none') renderAch();
 }
 
 let tickCount = 0;
@@ -4350,6 +4606,7 @@ setInterval(() => {
   if (tickCount % 5 === 4 && document.getElementById('tab-stats').style.display !== 'none') renderStats();
   
   if (tickCount % 3 === 0 && document.getElementById('tab-quest').style.display !== 'none') renderQuests();
+  if (tickCount % 3 === 0 && document.getElementById('tab-ach').style.display !== 'none') renderAch();
   if (tickCount % 2 === 0 && document.getElementById('tab-market').style.display !== 'none') renderMarket();
   
   if (tickCount % 3 === 0) { renderGoal(); updateBadges(); }
