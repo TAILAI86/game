@@ -1,16 +1,20 @@
 {
   "name": "coin-factory",
-  "version": "1.9.0",
+  "version": "1.11.0",
   "private": true,
   "description": "金币工厂 —— 单文件网页放置游戏（源码即成品，双击 HTML 即可运行）",
   "scripts": {
     "test": "node _dev/smoke.js",
     "sim": "node _dev/sim.js 7200",
     "sim:challenge": "node _dev/sim_challenge.js",
+    "sim:market": "node _dev/sim_market.js 7200",
+    "probe": "node _dev/probe.js && node _dev/probe2.js",
+    "balance:market": "node _dev/balance_market.js",
     "responsive": "node _dev/responsive.js",
     "shots": "node _dev/make_shots.js",
+    "shots:market": "node _dev/shot_market.js",
     "check:browser": "node _dev/browser_check.js",
-    "verify": "node _dev/smoke.js && node _dev/browser_check.js && node _dev/responsive.js"
+    "verify": "node _dev/smoke.js && node _dev/browser_check.js && node _dev/responsive.js && node _dev/probe.js && node _dev/probe2.js"
   },
   "devDependencies": {
     "jsdom": "^24.1.3"

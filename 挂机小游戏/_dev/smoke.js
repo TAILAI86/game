@@ -185,9 +185,9 @@ function run() {
   const src = S().src || {};
   check('员工收入计入收入来源 src.auto', (src.auto || 0) > 0, 'src=' + JSON.stringify(src));
 
-  // —— 5b. 成就「八线全开」必须可达（需要全部 7 条收入线都有进账） ——
+  // —— 5b. 成就「八线全开」必须可达（需要全部 8 条收入线都有进账） ——
   G('state.src.click = 1; state.src.auto = 1; state.src.offline = 1; state.src.event = 1;'
-    + ' state.src.quest = 1; state.src.checkin = 1; state.src.market = 1;');
+    + ' state.src.quest = 1; state.src.checkin = 1; state.src.div = 1; state.src.gain = 1;');
   G('state.ach = {}; checkAch();');
   check('成就「八线全开」(a34) 可解锁', !!S().ach['a34'],
     '已解锁成就数=' + Object.keys(S().ach).length);
@@ -411,6 +411,122 @@ function run() {
 
   // —— 21. 无控制台报错 ——
   check('全程无 console.error / 未捕获异常', consoleErrors.length === 0,
+    consoleErrors.slice(0, 6).join(' || '));
+
+  // —— 22. v1.11.0：流通盘上限 / 分散持仓加成 / 分红固定收益率 ——
+  try {
+    // 隔离辅助：重置状态时必须同时清掉 localStorage 并抬高 rev。
+    // 否则 save() 会把上一用例留在磁盘上的存档合并进来（多标签页合并），
+    // 把本用例刚写的状态覆盖掉 —— 表现为莫名其妙的断言失败。
+    const reset = (extra) => G(
+      'window.localStorage.clear(); state = defaultState(); state.rev = 999999; ' + (extra || '')
+    );
+
+    // 22a. 每股股息率不随全局倍率变化（切断「分红→财富→声望→倍率→分红」正反馈环）
+    reset('state.money = 1e12; state.market = null; ensureMarket(state.market);');
+    G('marketBuy(MKT_BY_ID["ma1"]);');
+    const divLow = G('marketDividend()');
+    const gmLow = G('globalMult()');
+    G('state.prestige = 100;');   // 声望拉满 → globalMult 大幅上升
+    const gmHigh = G('globalMult()');
+    const divHigh = G('marketDividend()');
+    check('股息率不随全局倍率膨胀（防经济发散）',
+      gmHigh > gmLow && Math.abs(divHigh - divLow) < 1e-9,
+      'globalMult ' + gmLow.toFixed(2) + ' → ' + gmHigh.toFixed(2) + '，分红 ' + divLow.toFixed(4) + ' → ' + divHigh.toFixed(4));
+
+    // 22b. 流通盘上限：买满后无法继续买入，且不再增加分红
+    reset('state.money = 1e12; state.market = null; ensureMarket(state.market);');
+    const a = G('MARKET_ASSETS[0]');
+    const cap = G('MARKET_ASSETS[0].cap');
+    G(`for (let i = 0; i < ${cap + 50}; i++) mktDoBuy(MKT_BY_ID["${a.id}"], 1);`);
+    const held = G('state.market.holds["' + a.id + '"]');
+    check('持股数不超过流通盘上限', held <= cap, 'held=' + held + ' cap=' + cap);
+    const divAtCap = G('marketDividend()');
+    G(`mktDoBuy(MKT_BY_ID["${a.id}"], 1);`);
+    check('买满后分红不再增加（收益有天花板）',
+      Math.abs(G('marketDividend()') - divAtCap) < 1e-9,
+      '满仓后分红=' + divAtCap.toFixed(2) + '，再买一次=' + G('marketDividend()').toFixed(2));
+
+    // 22c. 分散持仓加成：持有 N 种不同股票 → 全局收益 +2%×N
+    // 注意：直接断言 globalMult 的倍率是不稳妥的 —— 买入股票会解锁「首笔交易」成就，
+    // 成就本身也 +1.2% 全局收益，两者会混在一起。这里断言加成项本身，再断言全局倍率确实变大。
+    reset('state.money = 1e12; state.market = null; ensureMarket(state.market); state.ach = {};');
+    const gm0 = G('globalMult()');
+    const bonus0 = G('marketDiversifyBonus()');
+    G('marketBuy(MKT_BY_ID["ma1"]);');
+    const gm1 = G('globalMult()');
+    const bonus1 = G('marketDiversifyBonus()');
+    G('marketBuy(MKT_BY_ID["ma2"]);');
+    const gm2 = G('globalMult()');
+    const bonus2 = G('marketDiversifyBonus()');
+    check('分散持仓加成：每多持一种股票 +2%（加成项本身精确递增）',
+      bonus0 === 0 && Math.abs(bonus1 - 0.02) < 1e-9 && Math.abs(bonus2 - 0.04) < 1e-9,
+      '加成 ' + bonus0 + ' → ' + bonus1 + ' → ' + bonus2);
+    check('分散持仓加成会推高全局倍率',
+      gm1 > gm0 && gm2 > gm1,
+      '倍率 ' + gm0.toFixed(4) + ' → ' + gm1.toFixed(4) + ' → ' + gm2.toFixed(4));
+    check('分散持仓加成有上限（最多 4 种 = +8%）',
+      G('MKT_DIVERSIFY_PER') * 4 <= 0.08 + 1e-9,
+      '每种 ' + G('MKT_DIVERSIFY_PER') + '，满配上限 ' + (G('MKT_DIVERSIFY_PER') * 4));
+
+    // 22d. 买满流通盘记一次「满仓」，供成就 / 每日任务使用
+    reset('state.money = 1e12; state.market = null; ensureMarket(state.market);');
+    G(`for (let i = 0; i < ${cap}; i++) mktDoBuy(MKT_BY_ID["${a.id}"], 1);`);
+    check('买满流通盘会记一次「满仓」', G('state.floatQuest || 0') >= 1, 'floatQuest=' + G('state.floatQuest'));
+
+    // 22e. 分红与差价分开记账（收入来源 8 条）
+    reset('state.money = 1e9; state.market = null; ensureMarket(state.market);');
+    G('marketBuy(MKT_BY_ID["ma1"]);');
+    G('state.market.prices.ma1 = 1e9;');   // 拉高股价 → 卖出必赚
+    G('marketSell(MKT_BY_ID["ma1"]);');
+    check('卖出差价记入 gain（与分红分开）',
+      G('state.src.gain || 0') > 0 && (G('state.src.div || 0') === 0),
+      'src=' + JSON.stringify(G('state.src')));
+    check('收入来源共 8 条', G('INCOME_SOURCES.length') === 8, 'len=' + G('INCOME_SOURCES.length'));
+
+    // 22f. 部分卖出：卖一半只减掉一半持仓
+    reset('state.money = 1e9; state.market = null; ensureMarket(state.market);');
+    G('for (let i = 0; i < 10; i++) mktDoBuy(MKT_BY_ID["ma1"], 1);');
+    const beforeHalf = G('state.market.holds["ma1"]');
+    G('marketSellHalf(MKT_BY_ID["ma1"]);');
+    const afterHalf = G('state.market.holds["ma1"]');
+    check('「卖一半」只卖出一半持仓',
+      beforeHalf === 10 && afterHalf === 5, beforeHalf + ' → ' + afterHalf);
+
+    // 22g. 限价买单在余额不足时保留委托（不静默撤销）
+    reset('state.money = 1e6; state.market = null; ensureMarket(state.market);');
+    G('setLimitOrder(MKT_BY_ID["ma1"], 1, 0, 10);');
+    G('state.money = 0; state.market.prices.ma1 = 0.5;');
+    G('mktRunLimitOrders();');
+    const keptOrder = G('(state.market.orders.ma1 || {}).buy || 0');
+    check('余额不足时限价买单保留（等有钱再成交）', keptOrder === 1, '委托买价=' + keptOrder);
+
+    // 22h. 多标签页合并不再丢另一侧的持仓
+    reset('state.money = 1e9; state.market = null; ensureMarket(state.market);');
+    G('marketBuy(MKT_BY_ID["ma1"]); marketBuy(MKT_BY_ID["ma1"]);');
+    const disk = JSON.parse(JSON.stringify(G('state')));
+    disk.market.holds = { ma1: 0, ma2: 5, ma3: 0, ma4: 0 };
+    disk.market.held = 5;
+    disk.market.cost = { ma1: 0, ma2: 500, ma3: 0, ma4: 0 };
+    disk.rev = (G('state.rev') || 0) + 5;
+    G(`mergeState(${JSON.stringify(disk)})`);
+    const mergedHolds = JSON.parse(JSON.stringify(G('state.market.holds')));
+    check('多标签页合并保留双方持仓（不再整段丢弃）',
+      mergedHolds.ma1 === 2 && mergedHolds.ma2 === 5,
+      '合并后 holds=' + JSON.stringify(mergedHolds));
+
+    // 22i. 卖出返还严格 = 该级真实投入 × 60%（含批量议价折扣）
+    reset('state.perks = { pk_discount: 8 }; state.owned.auto1 = 3;');
+    const refund2 = G('sellRefund(UPGRADES.find(u => u.id === "auto1"))');
+    const paid2 = G(`Math.floor(100 * Math.pow(1.25, 2) * perkDiscount())`);
+    const ratio2 = paid2 > 0 ? refund2 / paid2 : 0;
+    check('卖出返还 = 真实投入 × 60%（含折扣天赋）',
+      ratio2 > 0.58 && ratio2 < 0.62,
+      '实付 ¥' + paid2 + '，返还 ¥' + refund2 + '，比例 ' + (ratio2 * 100).toFixed(1) + '%');
+  } catch (e) { consoleErrors.push('v111Features: ' + (e && e.stack || e)); }
+
+  // —— 23. 无控制台报错（含 v1.11.0 新增用例） ——
+  check('全程无 console.error / 未捕获异常（含新增用例）', consoleErrors.length === 0,
     consoleErrors.slice(0, 6).join(' || '));
 
   dom.window.close();
